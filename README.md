@@ -19,6 +19,11 @@ Claude Code と Gemini CLI の両方から共有して使う、自作エージ�
 | [`shrine-note-template`](./shrine-note-template/) | 神社・神格の専門ノートを標準12セクション構造で新規作成したいとき | 特になし（テンプレ・ガイドラインのみ）。作成後の検証に`vault-verify-notes.ps1`（任意） |
 | [`essay-note-template`](./essay-note-template/) | 神格論・氏族論・伝承等の論考型ノートを新規作成・整備したいとき（shrine-note-templateの論考版） | 特になし。検証に`vault-verify-notes.ps1`（任意） |
 | [`religion-research`](./religion-research/) | 宗教（天理教・その分派異端運動等）・食文化（郷土料理・儀礼食）・音楽（民族音楽・伝承歌謡）・土着の民族文化（親族制度・通過儀礼）を文化人類学的に調査し、宗教研究Vault（`religion-garden`）に構造化ノートを構築・維持したいとき | 特になし（指示書のみ、スクリプトは持たない）。領域別の詳細は`references/`配下（religion/food/music/ethnic-culture） |
+| [`vault-kg-search`](./vault-kg-search/) | 3 Vault のナレッジグラフ索引（SQLite＋MCP）でノートを探す・読むとき。search／outline／get_note／neighbors／backlinks／list_folder／facts の使い分け、scope の選択、MCP と grep の使い分け（実測根拠つき）、頻出語クエリの埋没・表記ゆれによる 0 件への対処 | 各 Vault の `_work/vault_mcp.py`（MCP サーバ常駐）。仕様の正本は `_work/KG_TOOLS.md` |
+| [`vault-kg-index-maintenance`](./vault-kg-index-maintenance/) | KG 索引（`_work/.vault_index.db`）の鮮度確認、差分更新と全件再構築の判断・実行、再構築後の MCP ハンドシェイク確認をしたいとき。pull 同期時に `.git` と索引 DB をローカル専用として保持するルールを含む | Python 3.12+、`mcp` 2.x。この VM では専用 venv（`~/workspace/vault-mcp-venv`）と各スナップショットの空の `git init` が前提 |
+| [`vault-kg-link-health`](./vault-kg-link-health/) | 未解決 wikilink を索引 DB から棚卸しし、本物のリンク切れと索引側の数え方（資料内文字列・添付の不在・解釈不具合）を切り分けて分類・対処したいとき。PR の validate チェックとの役割分担を含む | 最新の KG 索引（`links` テーブル）。読み取り用の sqlite3 |
+| [`vault-kg-facts-check`](./vault-kg-facts-check/) | facts ツールで表セルの値と出典（path:行）を取り、ノート内の数値を一次資料・出典行と逐語照合したいとき。値が取れない場合の切り分けを含む | 各 Vault の `_work/vault_mcp.py`（facts テーブル入り索引） |
+| [`vault-kg-bench`](./vault-kg-bench/) | kg_bench の gold30・既知アイテム検索で検索品質（Hit@1／Hit@5／MRR）を grep ベースラインと比較測定したいとき。索引仕様の変更・再構築後の regression 確認、悪化時の切り分けを含む | 各 Vault の `_work/kg_bench/` スクリプト群、最新の KG 索引 |
 
 ### 業務分析・データ処理系
 
