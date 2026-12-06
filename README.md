@@ -48,6 +48,7 @@ Claude Code と Gemini CLI の両方から共有して使う、自作エージ�
 | [`web-search`](./web-search/) | Web検索・URL取得を行いたいとき（標準でGemini API優先、失敗時はClaudeネイティブのWebSearch/WebFetchにフォールバック） | `<gemini-scripts-dir>`に`gemini_websearch.py`/`gemini_webfetch.py`と`.env`、`convMD` uvプロジェクトが別途必要 |
 | [`gcp-docker-deploy`](./gcp-docker-deploy/) | Dockerizedアプリ（Streamlit/FastAPI/Node.js等）をGitHub Actions経由でGoogle Cloud（Cloud RunまたはVM）にデプロイしたいとき、Cloud Run/VMの選定に迷うとき、WIF/サービスアカウント鍵のどちらで認証するか決めたいとき | `gcloud`/`gh` CLI、Artifact Registry、Workload Identity Federation設定（またはサービスアカウントJSON鍵）。手順のみでスクリプトは持たない |
 | [`azure-docker-deploy`](./azure-docker-deploy/) | リポジトリをAzure DevOps Reposに登録し、Azure Container Registry (ACR) でDockerイメージをビルドしてAzure Container Apps (ACA) に自動デプロイするCI/CD（Azure Pipelines + ユーザー割り当てマネージドIDによるWorkload Identity Federation）を構築したいとき | `az` CLI（`azure-devops`拡張）、WAM有効化（`enable_broker_on_windows=true`）、Azureサブスクリプション（`CP-Knowledge`等）。手順とYAML/JSONテンプレート一式 |
+| [`android-app-dev`](./android-app-dev/) | Androidアプリ（Kotlin / Jetpack Compose および Flutter）の環境診断・実装・ビルド・テスト・実機/エミュレータデバッグ（`adb`）・リリース準備（AAB/署名/難読化）を行いたいとき | Android SDK / JDK / Gradle（Kotlin）または Flutter SDK（Flutter）、`adb`、環境診断スクリプト `scripts/check_android_env.ps1`、`references/` 配下に4つのリファレンス |
 
 ## 自動デプロイ（GitHub Actions）
 
