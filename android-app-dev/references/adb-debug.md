@@ -14,10 +14,13 @@ adb devices -l
 # AVD 一覧を確認
 emulator -list-avds
 
-# バックグラウンドで起動（例: Pixel_8_API_35）
-Start-Process -FilePath "emulator" -ArgumentList "-avd", "Pixel_8_API_35" -NoNewWindow
+# エージェント側での自動検証用（CLI 実行環境では非表示ウィンドウになる点に注意）
+& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd Pixel_8_API_35 -no-audio
 adb wait-for-device
 ```
+
+- **ユーザーが画面を操作する場合**: エージェントの `run_command` 経由では GUI ウィンドウが表示されない（`MainWindowHandle = 0`）ため、ユーザー自身の PowerShell または `Win + R` から直接 `emulator.exe -avd <AVD名>` を起動してもらう。
+- **Android 15（API 35）等で戻る・ホームボタンが見当たらない場合**: 初期値がジェスチャーナビゲーション（`navigation_mode = 2`）のため、画面下部に 3 ボタン（戻る/ホーム/履歴）を出したい場合はエミュレータ内「設定」→「システム」→「ナビゲーション モード」→「3ボタン ナビゲーション」へ切り替える（または `adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton`）。
 
 ## 2. アプリのインストール・起動・初期化
 

@@ -10,7 +10,7 @@ description: >-
 
 # Android App Development Skill
 
-Kotlin + Jetpack Compose（ネイティブ）および Flutter（クロスプラットフォーム）の双方に対応した Android アプリ開発ワークフロー。
+Kotlin + Jetpack Compose（ネイティブ）、Flutter、および Capacitor（Web ハイブリッド）に対応した Android アプリ開発ワークフロー。
 
 ## 1. プロジェクト種別の判定（最初に行う）
 
@@ -20,6 +20,7 @@ Kotlin + Jetpack Compose（ネイティブ）および Flutter（クロスプラ
 | :--- | :--- | :--- |
 | `build.gradle.kts` / `build.gradle` + `app/` | ネイティブ Android (Kotlin / Compose) | [kotlin-compose.md](./references/kotlin-compose.md) |
 | `pubspec.yaml` + `android/` | Flutter (Android ターゲット) | [flutter-android.md](./references/flutter-android.md) |
+| `capacitor.config.json` / `.ts` + `android/` | Capacitor (Web / Hybrid) | 本ドキュメント §4 + `android\` 側は [kotlin-compose.md](./references/kotlin-compose.md) |
 
 ## 2. 環境診断
 
@@ -35,6 +36,8 @@ powershell -ExecutionPolicy Bypass -File "C:\Users\iidam\.gemini\skills\android-
 
 - コマンド連結に `&&` / `||` は使わず `;` を使う。
 - Gradle 実行は `.\gradlew.bat` を使用する（`./gradlew` ではなく Windows バッチ）。
+- PowerShell の ExecutionPolicy 制限下では `npm` / `npx` ではなく `npm.cmd` / `npx.cmd` を使用する（`.ps1` 読み込みエラー防止）。
+- SDK `build-tools` の旧バージョンを削除する前は、対象プロジェクトの Gradle/AGP が要求するバージョンを確認する（要求バージョンを消すと次回ビルド時に自動再取得される）。
 - ビルド・テストの長い出力はログファイルへリダイレクトし、終了コード（`$LASTEXITCODE`）と末尾・エラー周辺のみ確認する。
 - スクリプトやコンソール出力に絵文字を使わない（`cp932` エンコーディングエラー防止）。
 
@@ -57,6 +60,11 @@ powershell -ExecutionPolicy Bypass -File "C:\Users\iidam\.gemini\skills\android-
 3. Android デバッグビルド: `flutter build apk --debug`
 
 詳細は [flutter-android.md](./references/flutter-android.md) を参照。
+
+### Capacitor (Web / Hybrid)
+
+1. Web 資産ビルド・Android 同期: `npm.cmd run sync`（または `npx.cmd cap sync android`）
+2. Android デバッグビルド: `Set-Location android; .\gradlew.bat assembleDebug --console=plain`（`package.json` に `apk` スクリプトがあれば `npm.cmd run apk`）
 
 ## 5. デバッグ・実機/エミュレータ操作 (`adb`)
 
