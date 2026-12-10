@@ -13,6 +13,12 @@ This skill provides a suite of tools for management consultants to streamline an
 - **Deep-Dive Company Analysis**: Automated "Consultant Quality" report generation against competitors.
 - **ERP PMO Automation**: Project structure generation, issue log templates, and automated backlog reporting for ERP implementation.
 
+## Reporting Principle
+
+専門ページ（ノート・レポート）は、表で表現できる項目・内容はできるだけ表形式でまとめる。文章は表で表現できない説明・分析・経緯に限る。
+
+Apply this to every note and report this toolkit produces: financial metrics, peer comparisons, segment breakdowns, issue logs, backlogs, and project structures belong in tables with explicit row/column headings. Reserve prose for what a table cannot express — interpretation, analysis, rationale, and background.
+
 ## Architecture
 
 ```
