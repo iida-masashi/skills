@@ -36,8 +36,8 @@ Claude Code と Gemini CLI の両方から共有して使う、自作エージ�
 
 | スキル | 使う場面 | 前提条件 |
 |---|---|---|
-| [`anaplan-skill`](./business/anaplan-skill/) | Anaplanの履歴監査（ユーザーアクティビティ分析）やモデル構造解析・依存関係可視化を行いたいとき | `uv`（venv構築）、Polars/NetworkX/PyVis等、`ANAPLAN_USER`/`ANAPLAN_PASSWORD`環境変数、streamlit（ダッシュボード） |
 | [`consultant-toolkit`](./business/consultant-toolkit/) | コンサル向け財務データ取得・SCM/財務ダッシュボード生成、企業分析レポート、ERP PMO自動化を行いたいとき | `pip install -e .`でパッケージインストール、yfinance、Prophet、streamlit。事前に`references/scripts_usage.md`を読む |
+| [`deliverable-review`](./business/deliverable-review/) | クライアント提出前のPowerPoint/Word/PDFを自己点検（情報漏洩・AI生成痕跡・数値整合性・コンサルスタイル・戦略の質）し、メタデータを消したサニタイズ版を作りたいとき。Claude Code からは CLI＋Claude 自身の定性レビュー、ブラウザからは Cloud Run の Web UI（Gemini 3.8 Flash 定性レビュー既定ON） | Python 3.14（`python-pptx`/`python-docx`/`pdfplumber`/`pypdf`/`lxml`等をrequirements.txtからインストール）。Web UI の Gemini 定性レビュー利用時のみ`GOOGLE_API_KEY` |
 
 定番需要と販促リフトの分離分析（旧 `promo-forecast-skill`）は、別リポジトリの [darts-forecast-skill](https://github.com/iida-masashi/darts-forecast-skill) に統合し、このリポジトリからは削除した（真値付きベンチマーク・欠品補正・価格スイープ・ポートフォリオ・販促カレンダーを含む）。
 
@@ -45,13 +45,13 @@ Claude Code と Gemini CLI の両方から共有して使う、自作エージ�
 
 | スキル | 使う場面 | 前提条件 |
 |---|---|---|
-| [`deliverable-review`](./dev/deliverable-review/) | クライアント提出前のPowerPoint/Word/PDFを自己点検（情報漏洩・AI生成痕跡・数値整合性・コンサルスタイル・戦略の質）し、メタデータを消したサニタイズ版を作りたいとき。Claude Code からは CLI＋Claude 自身の定性レビュー、ブラウザからは Cloud Run の Web UI（Gemini 3.8 Flash 定性レビュー既定ON） | Python 3.14（`python-pptx`/`python-docx`/`pdfplumber`/`pypdf`/`lxml`等をrequirements.txtからインストール）。Web UI の Gemini 定性レビュー利用時のみ`GOOGLE_API_KEY` |
 | [`python-safe-coding`](./dev/python-safe-coding/) | Pythonコードを安全にリファクタリングし、厳格な型チェック・統一品質ゲート（`psc`）を通したいとき | `psc` CLI、Ruff、MyPy、pytest+coverage、uv、Bandit。Polars必須（pandas禁止方針） |
 | [`context-compression-skill`](./dev/context-compression-skill/) | ビルド・テスト・巨大ファイル・表データ・広域検索・Web調査など大量出力をコンテキストに入れる前に圧縮したいとき（中核ルールはグローバル CLAUDE.md / GEMINI.md に常駐、本スキルは詳細版。Claude Code では `hook-guard.ps1` の PreToolUse ガードと連携） | なし |
 | [`web-search`](./dev/web-search/) | Web検索・URL取得を行いたいとき（標準でGemini API優先、失敗時はClaudeネイティブのWebSearch/WebFetchにフォールバック） | `<gemini-scripts-dir>`に`gemini_websearch.py`/`gemini_webfetch.py`と`.env`、`convMD` uvプロジェクトが別途必要 |
 | [`gcp-docker-deploy`](./dev/gcp-docker-deploy/) | Dockerizedアプリ（Streamlit/FastAPI/Node.js等）をGitHub Actions経由でGoogle Cloud（Cloud RunまたはVM）にデプロイしたいとき、Cloud Run/VMの選定に迷うとき、WIF/サービスアカウント鍵のどちらで認証するか決めたいとき | `gcloud`/`gh` CLI、Artifact Registry、Workload Identity Federation設定（またはサービスアカウントJSON鍵）。手順のみでスクリプトは持たない |
 | [`azure-docker-deploy`](./dev/azure-docker-deploy/) | リポジトリをAzure DevOps Reposに登録し、Azure Container Registry (ACR) でDockerイメージをビルドしてAzure Container Apps (ACA) に自動デプロイするCI/CD（Azure Pipelines + ユーザー割り当てマネージドIDによるWorkload Identity Federation）を構築したいとき | `az` CLI（`azure-devops`拡張）、WAM有効化（`enable_broker_on_windows=true`）、Azureサブスクリプション（`CP-Knowledge`等）。手順とYAML/JSONテンプレート一式 |
 | [`android-app-dev`](./dev/android-app-dev/) | Androidアプリ（Kotlin / Jetpack Compose、Flutter、Capacitor）の環境診断・実装・ビルド・テスト・実機/エミュレータデバッグ（`adb`）・リリース準備（AAB/署名/難読化）を行いたいとき | Android SDK / JDK / Gradle（Kotlin/Capacitor）または Flutter SDK（Flutter）、`adb`、環境診断スクリプト `scripts/check_android_env.ps1`、`references/` 配下に4つのリファレンス |
+| [`anaplan-skill`](./dev/anaplan-skill/) | Anaplanの履歴監査（ユーザーアクティビティ分析）やモデル構造解析・依存関係可視化を行いたいとき | `uv`（venv構築）、Polars/NetworkX/PyVis等、`ANAPLAN_USER`/`ANAPLAN_PASSWORD`環境変数、streamlit（ダッシュボード） |
 
 ## 自動デプロイ（GitHub Actions）
 
@@ -59,8 +59,8 @@ GitHub Actions はリポジトリ直下の `.github/workflows/` だけを実行�
 
 | workflow | 対象 | デプロイ先 | 認証 |
 |---|---|---|---|
-| `anaplan-skill-deploy.yml` | `business/anaplan-skill/**` | Cloud Run `anaplan-model-analyzer` | Workload Identity Federation |
-| `deliverable-review-deploy.yml` | `dev/deliverable-review/**` | Cloud Run `deliverable-review`（pytest 通過後にビルド・デプロイ） | Workload Identity Federation |
+| `anaplan-skill-deploy.yml` | `dev/anaplan-skill/**` | Cloud Run `anaplan-model-analyzer` | Workload Identity Federation |
+| `deliverable-review-deploy.yml` | `business/deliverable-review/**` | Cloud Run `deliverable-review`（pytest 通過後にビルド・デプロイ） | Workload Identity Federation |
 
 WIF 用のリポジトリ Secrets（`GCP_WIF_PROVIDER` / `GCP_DEPLOYER_SA`）は両 workflow で共通。
 
