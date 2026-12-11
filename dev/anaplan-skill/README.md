@@ -127,7 +127,7 @@ pwsh -File "run_local.ps1" -EnvFile "<.envファイルへのパス>"
 
 ## Cloud Runへのデプロイ
 
-`business/anaplan-skill/**`への変更を`main`ブランチにpushすると、[.github/workflows/anaplan-skill-deploy.yml](../../.github/workflows/anaplan-skill-deploy.yml)（モノレポルート`claude-gemini-skills/.github/workflows/`に配置、GitHubはこの場所しか認識しない）が自動的にDockerイメージをビルドし、Google Cloud Run（サービス名 `anaplan-model-analyzer`、リージョン `asia-northeast1`）へデプロイする。
+`dev/anaplan-skill/**`への変更を`main`ブランチにpushすると、[.github/workflows/anaplan-skill-deploy.yml](../../.github/workflows/anaplan-skill-deploy.yml)（モノレポルート`claude-gemini-skills/.github/workflows/`に配置、GitHubはこの場所しか認識しない）が自動的にDockerイメージをビルドし、Google Cloud Run（サービス名 `anaplan-model-analyzer`、リージョン `asia-northeast1`）へデプロイする。
 
 - **GCP↔GitHub Actions認証**: Workload Identity Federation（長期キー不要。プロジェクト`trim-opus-407712`の既存プール`github-pool`/プロバイダ`sera-provider`を再利用）
 - **イメージ格納先**: 既存のArtifact Registryリポジトリ`apps`（`asia-northeast1`）
