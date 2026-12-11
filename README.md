@@ -10,7 +10,7 @@ Claude Code と Gemini CLI の両方から共有して使う、自作エージ�
 |---|---|---|
 | `vault/` | Obsidian Vault の操作・公開・検証、Vault向けの各種調査（企業・業界・市場・宗教文化など） | 19 |
 | `business/` | コンサル業務ツール、提出物の自己点検 | 2 |
-| `dev/` | 開発・デプロイ・品質ゲート・Web検索・Anaplan連携 | 8 |
+| `dev/` | 開発・デプロイ・品質ゲート・Web検索・Anaplan連携 | 7 |
 
 いずれのSKILL.mdも `<vault>`、`<quartz-repo>`、`<convmd-repo>`、`<your-org>/<your-repo>` のようなプレースホルダを含む。自分の環境の実パス・リポジトリ名に置き換えて使う。
 
