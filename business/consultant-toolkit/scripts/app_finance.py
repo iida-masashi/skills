@@ -80,13 +80,13 @@ _app_config = get_config()
 _companies_cfg = _app_config.get("companies") or {}
 COMPANIES = {}
 COMPANY_COLORS = {}
-for _key, _val in _companies_cfg.items():
+for _val in _companies_cfg.values():
     if isinstance(_val, dict) and "display_name" in _val and "ticker" in _val:
         COMPANIES[_val["display_name"]] = _val["ticker"]
         COMPANY_COLORS[_val["display_name"]] = _val.get("color", "#888888")
 
 # === Constants (Single Source of Truth: consultant_toolkit.constants) ===
-from consultant_toolkit.constants import (  # noqa: E402
+from consultant_toolkit.constants import (
     ANIMATION_DURATION_MS,
     ANIMATION_TRANSITION_MS,
     WACC_BENCHMARK,
@@ -375,10 +375,10 @@ def calculate_ccc_metrics(income_statement_df, balance_sheet_df, year):
 # ========================================
 # EXPORT FUNCTIONALITY
 # ========================================
-from consultant_toolkit.export_utils import generate_markdown_report, to_excel_bytes  # noqa: E402
+from consultant_toolkit.export_utils import generate_markdown_report, to_excel_bytes
 
 # --- ヘルパー関数 ---
-from consultant_toolkit.ui_components.ui_helpers import load_markdown_asset  # noqa: E402
+from consultant_toolkit.ui_components.ui_helpers import load_markdown_asset
 
 # Initialize session state for export data
 if "export_data" not in st.session_state:

@@ -45,7 +45,7 @@ class TestRenderWhatifSimulator:
 
     def test_smoke_empty_data(self, _patch_streamlit):
         """空データ時にデフォルト値でクラッシュしないこと。"""
-        st_mock, mod = _patch_streamlit
+        _st_mock, mod = _patch_streamlit
         mod.render_whatif_simulator(
             target_ticker="EMPTY",
             target_company_name="空データ社",

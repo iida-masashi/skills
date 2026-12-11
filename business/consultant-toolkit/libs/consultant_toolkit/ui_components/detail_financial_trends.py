@@ -31,7 +31,7 @@ def render_financial_trends(
     def get_historical_financials(ticker_symbol):
         """過去の財務データを取得してPPM風に可視化"""
         try:
-            income_statement, balance_sheet = load_financial_data(ticker_symbol)
+            income_statement, _balance_sheet = load_financial_data(ticker_symbol)
 
             if income_statement.empty:
                 return pd.DataFrame(), False

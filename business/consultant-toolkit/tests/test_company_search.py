@@ -8,7 +8,7 @@ class TestGetTickerFromInput:
 
     def test_direct_ticker_input(self):
         """ティッカーシンボルをそのまま入力した場合（AAPLはappleとして名前検索ヒットする）"""
-        ticker, method = get_ticker_from_input("AAPL")
+        ticker, _method = get_ticker_from_input("AAPL")
         assert ticker == "AAPL"
         # AAPLは企業名マッピングにもあるので name_search になりうる
 
@@ -38,7 +38,7 @@ class TestGetTickerFromInput:
 
     def test_empty_input(self):
         """空文字列"""
-        ticker, method = get_ticker_from_input("")
+        ticker, _method = get_ticker_from_input("")
         assert ticker == ""
 
 

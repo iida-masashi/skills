@@ -25,7 +25,7 @@ def render_ccc_analysis(
     def get_ccc_data(companies_dict):
         ccc_data = []
         hist_ccc_data = []
-        target_company_name_local = list(companies_dict.keys())[0]
+        target_company_name_local = next(iter(companies_dict.keys()))
 
         for name, ticker in companies_dict.items():
             income_statement_df, balance_sheet_df = load_financial_data(ticker)

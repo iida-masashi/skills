@@ -419,13 +419,13 @@ def main() -> None:
 
     # Sidebar Filters
     with st.sidebar:
-        modules = ["All"] + list(df["category_name"].unique())
+        modules = ["All", *list(df["category_name"].unique())]
         selected_module = st.selectbox("モジュール (Module)", modules)
 
-        assignees = ["All"] + list(df["assignee_name"].unique())
+        assignees = ["All", *list(df["assignee_name"].unique())]
         selected_assignee = st.selectbox("担当者 (Assignee)", assignees)
 
-        status_opts = ["All", "Active Only", "Closed Only"] + list(df["status_name"].unique())
+        status_opts = ["All", "Active Only", "Closed Only", *list(df["status_name"].unique())]
         selected_status = st.selectbox("ステータス (Status)", status_opts, index=1)
 
     # Apply Filters
@@ -552,7 +552,7 @@ def main() -> None:
 
         # --- バーンアップチャート ---
         st.subheader("📈 バーンアップチャート (Burn-up Chart)")
-        burn_categories = ["All"] + list(df["category_name"].unique())
+        burn_categories = ["All", *list(df["category_name"].unique())]
         selected_burn_cat = st.selectbox(
             "表示対象モジュール (Burn-up Target)",
             burn_categories,
@@ -1060,7 +1060,7 @@ def main() -> None:
         if not filtered_df.empty and "issueKey" in filtered_df.columns:
             selected_issue_key = st.selectbox(
                 "🔎 タスク詳細を確認する (Issue Key を選択)",
-                options=["-- 選択してください --"] + filtered_df["issueKey"].tolist(),
+                options=["-- 選択してください --", *filtered_df["issueKey"].tolist()],
                 key="tab7_detail_selectbox",
             )
             if selected_issue_key != "-- 選択してください --":

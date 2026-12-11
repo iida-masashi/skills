@@ -43,10 +43,7 @@ class ConfigLoader:
         Returns:
             Dict[str, Any]: 設定辞書
         """
-        if config_path is None:
-            config_path = DEFAULT_CONFIG_PATH
-        else:
-            config_path = Path(config_path)
+        config_path = DEFAULT_CONFIG_PATH if config_path is None else Path(config_path)
 
         if not config_path.exists():
             logger.warning(f"Config file not found: {config_path}, using defaults")

@@ -151,15 +151,15 @@ def search_opinions(keyword, max_results=10, time_limit=None):
                             timelimit=time_limit,
                         )
                     )
-                    for r in search_res:
-                        results.append(
-                            {
-                                "title": r.get("title", ""),
-                                "snippet": r.get("body", ""),
-                                "link": r.get("href", ""),
-                                "source": "Web",
-                            }
-                        )
+                    results.extend(
+                        {
+                            "title": r.get("title", ""),
+                            "snippet": r.get("body", ""),
+                            "link": r.get("href", ""),
+                            "source": "Web",
+                        }
+                        for r in search_res
+                    )
                 except Exception:
                     pass
                 time.sleep(0.5)
@@ -174,15 +174,15 @@ def search_opinions(keyword, max_results=10, time_limit=None):
                             timelimit=time_limit,
                         )
                     )
-                    for r in news_res:
-                        results.append(
-                            {
-                                "title": r.get("title", ""),
-                                "snippet": r.get("body", ""),
-                                "link": r.get("url", ""),
-                                "source": "News",
-                            }
-                        )
+                    results.extend(
+                        {
+                            "title": r.get("title", ""),
+                            "snippet": r.get("body", ""),
+                            "link": r.get("url", ""),
+                            "source": "News",
+                        }
+                        for r in news_res
+                    )
                 except Exception:
                     pass
     except Exception:
@@ -200,15 +200,15 @@ def search_latest_news(keyword, max_results=10):
             news_res = list(
                 ddgs.news(keyword, region="jp-jp", safesearch="off", max_results=max_results)
             )
-            for r in news_res:
-                results.append(
-                    {
-                        "title": r["title"],
-                        "link": r["url"],
-                        "published": r["date"],
-                        "source": r["source"],
-                    }
-                )
+            results.extend(
+                {
+                    "title": r["title"],
+                    "link": r["url"],
+                    "published": r["date"],
+                    "source": r["source"],
+                }
+                for r in news_res
+            )
     except Exception:
         pass
     return results
@@ -328,7 +328,7 @@ if st.button("🚀 分析を開始する (Start Analysis)", use_container_width=
         with st.status("📊 市場データを収集中...", expanded=True) as status:
             st.write("Google Trends からトレンドデータを取得中...")
             competitors = [c.strip() for c in competitor_products.split(",") if c.strip()]
-            all_keywords = [target_product] + competitors
+            all_keywords = [target_product, *competitors]
             df_trend, df_region, related = get_google_trends(all_keywords)
 
             st.write("Web上の評判を収集中...")

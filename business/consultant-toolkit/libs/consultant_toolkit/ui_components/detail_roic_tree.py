@@ -341,7 +341,7 @@ def render_roic_tree(
                 )
 
                 # ギャップ分析（対象企業 vs ベスト）
-                target_company = list(DYNAMIC_COMPANIES.keys())[0]
+                target_company = next(iter(DYNAMIC_COMPANIES.keys()))
                 if target_company in df_tree["Company"].values:
                     target_data = df_tree[df_tree["Company"] == target_company].iloc[0]
 
@@ -403,7 +403,7 @@ def render_roic_tree(
                     """)
 
                 # 対象企業の現状値を取得
-                roic_sim_target_company = list(DYNAMIC_COMPANIES.keys())[0]
+                roic_sim_target_company = next(iter(DYNAMIC_COMPANIES.keys()))
                 if roic_sim_target_company in df_tree["Company"].values:
                     roic_sim_base = df_tree[df_tree["Company"] == roic_sim_target_company].iloc[0]
                     roic_sim_current_roic = roic_sim_base["ROIC (%)"]
@@ -696,12 +696,7 @@ def render_roic_tree(
                     0.4,
                 )
 
-                heat_data = []
-                for m in margin_range:
-                    row = []
-                    for t in turnover_range:
-                        row.append(round(m * t, 2))
-                    heat_data.append(row)
+                heat_data = [[round(m * t, 2) for t in turnover_range] for m in margin_range]
 
                 fig_heatmap = go.Figure(
                     data=go.Heatmap(

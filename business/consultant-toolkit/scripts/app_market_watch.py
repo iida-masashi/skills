@@ -172,7 +172,6 @@ def get_sector_history():
                 data[name] = hist["Close"]
         except Exception as e:
             st.warning(f"Failed to fetch data for {name}: {e}")
-            pass
 
     return pd.DataFrame(data)
 

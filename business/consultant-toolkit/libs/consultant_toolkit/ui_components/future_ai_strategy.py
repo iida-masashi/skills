@@ -312,23 +312,22 @@ def render_ai_strategy(
                 with st.chat_message("user"):
                     st.markdown(follow_up_q)
 
-                with st.chat_message("model"):
-                    with st.spinner("追加分析中..."):
-                        try:
-                            client = create_gemini_client(api_key=api_key_strat)
-                            # SDK形式の履歴をそのまま渡す
-                            response = client.models.generate_content(
-                                model=DEFAULT_MODEL,
-                                contents=st.session_state.risk_chat_history,
-                            )
-                            answer = response.text
-                            st.markdown(answer)
-                            # 履歴に追加
-                            st.session_state.risk_chat_history.append(
-                                {"role": "model", "parts": [{"text": answer}]}
-                            )
-                            st.rerun()
-                        except genai.errors.APIError as e:
-                            st.error(handle_gemini_api_error(e))
-                        except (ConnectionError, TimeoutError, RuntimeError) as e:
-                            st.error(f"対話エラー: {e}")
+                with st.chat_message("model"), st.spinner("追加分析中..."):
+                    try:
+                        client = create_gemini_client(api_key=api_key_strat)
+                        # SDK形式の履歴をそのまま渡す
+                        response = client.models.generate_content(
+                            model=DEFAULT_MODEL,
+                            contents=st.session_state.risk_chat_history,
+                        )
+                        answer = response.text
+                        st.markdown(answer)
+                        # 履歴に追加
+                        st.session_state.risk_chat_history.append(
+                            {"role": "model", "parts": [{"text": answer}]}
+                        )
+                        st.rerun()
+                    except genai.errors.APIError as e:
+                        st.error(handle_gemini_api_error(e))
+                    except (ConnectionError, TimeoutError, RuntimeError) as e:
+                        st.error(f"対話エラー: {e}")

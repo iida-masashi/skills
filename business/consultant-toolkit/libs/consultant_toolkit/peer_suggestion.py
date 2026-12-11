@@ -65,7 +65,7 @@ def suggest_peers_basic(target_ticker: str) -> list[str]:
         # ティッカーシンボルから業界を推定
         ticker_base = target_ticker.replace(".T", "").replace(".DE", "")
 
-        for _industry, config in industry_config.items():
+        for config in industry_config.values():
             if any(keyword in ticker_base for keyword in config.get("keywords", [])):
                 # 日本企業（.T）が対象の場合は domestic_peers を先に返す
                 is_japan = target_ticker.endswith(".T")

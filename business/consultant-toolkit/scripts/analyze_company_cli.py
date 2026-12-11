@@ -373,7 +373,7 @@ def main() -> None:
     load_environment()
 
     # 1. Fetch Data
-    tickers = [target_ticker] + competitors
+    tickers = [target_ticker, *competitors]
     all_metrics: list[dict[str, str | float]] = []
 
     for t in tickers:

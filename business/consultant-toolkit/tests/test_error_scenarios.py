@@ -147,7 +147,7 @@ class TestCalculationErrors:
         )
 
         assert result == 0.0
-        assert not isinstance(result, float) or not (result != result)  # Not NaN
+        assert not isinstance(result, float) or result == result  # Not NaN
 
     def test_ccc_with_zero_revenue(self):
         """Should handle zero revenue in DSO calculation"""

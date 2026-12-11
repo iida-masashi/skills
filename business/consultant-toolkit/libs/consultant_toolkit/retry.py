@@ -81,7 +81,7 @@ def retry_on_error(
     return decorator
 
 
-def safe_execute(
+def safe_execute[T](
     func: Callable[..., T],
     *args,
     default: T | None = None,
@@ -123,22 +123,18 @@ def safe_execute(
 class RetryableError(Exception):
     """再試行可能なエラーを示す基底クラス"""
 
-    pass
 
 
 class NetworkError(RetryableError):
     """ネットワーク関連のエラー"""
 
-    pass
 
 
 class APIError(RetryableError):
     """API関連のエラー"""
 
-    pass
 
 
 class RateLimitError(RetryableError):
     """レート制限エラー"""
 
-    pass

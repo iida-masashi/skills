@@ -87,7 +87,7 @@ class TestRenderCorporatePeers:
 
     def test_smoke_empty_data(self, _patch_deps):
         """空データ時にクラッシュしないこと。"""
-        st_mock, mod = _patch_deps
+        _st_mock, mod = _patch_deps
 
         def _empty(ticker):
             import pandas as pd

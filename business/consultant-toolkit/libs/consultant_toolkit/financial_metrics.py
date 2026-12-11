@@ -75,10 +75,11 @@ def calculate_roic(
         )
 
         # #5: pretaxが負（赤字）の場合はtax_rateが異常値になるためデフォルトに固定
-        if pretax > 0 and tax_prov >= 0:
-            tax_rate = min(tax_prov / pretax, 0.6)  # 上限60%でサニタイズ
-        else:
-            tax_rate = DEFAULT_TAX_RATE
+        tax_rate = (
+            min(tax_prov / pretax, 0.6)  # 上限60%でサニタイズ
+            if pretax > 0 and tax_prov >= 0
+            else DEFAULT_TAX_RATE
+        )
         nopat = op_inc * (1 - tax_rate) if use_nopat else op_inc
 
         debt = get_val_safe(bs, ["Total Debt", "Short Long Term Debt Total"], year)

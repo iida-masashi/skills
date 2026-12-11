@@ -51,7 +51,7 @@ class TestRenderRoicTree:
 
     def test_smoke_empty_data(self, _patch_streamlit):
         """空データ時にクラッシュしないこと。"""
-        st_mock, mod = _patch_streamlit
+        _st_mock, mod = _patch_streamlit
 
         def _empty(ticker):
             import pandas as pd

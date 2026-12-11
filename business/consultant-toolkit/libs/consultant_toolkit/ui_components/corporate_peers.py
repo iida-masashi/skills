@@ -124,7 +124,7 @@ def render_corporate_peers(
                 fig_radar.add_trace(
                     go.Scatterpolar(
                         r=r_values,
-                        theta=categories + [categories[0]],
+                        theta=[*categories, categories[0]],
                         fill="toself",
                         name=row["Company"],
                         line={"color": DYNAMIC_COLORS.get(row["Company"])},

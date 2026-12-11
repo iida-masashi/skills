@@ -63,7 +63,7 @@ class TestRenderFinancialTrends:
 
     def test_smoke_connection_error(self, _patch_streamlit):
         """接続エラー時にクラッシュしないこと。"""
-        st_mock, mod = _patch_streamlit
+        _st_mock, mod = _patch_streamlit
 
         def _raise(ticker):
             raise ConnectionError("Network error")

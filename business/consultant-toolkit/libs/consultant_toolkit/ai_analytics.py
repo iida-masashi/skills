@@ -40,7 +40,7 @@ def forecast_revenue_prophet(
         model = Prophet(
             daily_seasonality=False,
             weekly_seasonality=False,
-            yearly_seasonality=True if freq in ["M", "Q"] else False,
+            yearly_seasonality=freq in ["M", "Q"],
         )
 
         # モデル訓練
@@ -172,7 +172,7 @@ def analyze_query_with_llm(
         return "❌ Google GenAI SDK がインストールされていません。\npip install google-genai"
     except (ConnectionError, TimeoutError, ValueError) as e:
         logger.error(f"LLM query failed: {e}")
-        return f"❌ エラーが発生しました: {str(e)}"
+        return f"❌ エラーが発生しました: {e!s}"
 
 
 def calculate_growth_rates(

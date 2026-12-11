@@ -255,7 +255,6 @@ def mock_get_cashflow_data(ticker: str) -> pd.DataFrame:
 
 def mock_ensure_historical_marginal_profit_data(path):
     """ノーオペレーション。"""
-    pass
 
 
 def mock_load_marginal_profit_data(path):
