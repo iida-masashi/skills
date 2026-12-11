@@ -15,7 +15,7 @@
 ## 🎯 強化された提案モード（3段階）
 
 ### 1. 🤖 **AI提案（高精度）**
-- **使用技術:** Gemini 3.1 Flash-Lite（`gemini_client.DEFAULT_MODEL`）
+- **使用技術:** Gemini 3.8 Flash（`gemini_client.DEFAULT_MODEL`）
 - **分析内容:**
   - 対象企業の業界・セクター・国・時価総額を分析
   - AIが最適な競合企業を動的に提案

@@ -26,7 +26,7 @@ VELOCITY_WEEKS = 16  # Weeks to display in velocity chart
 VELOCITY_MOVING_AVG = 4  # Moving average window (weeks)
 PREDICTION_FUTURE_DAYS = 180  # Max future days for regression forecast
 GANTT_MAX_TASKS = 30  # Max tasks shown in Gantt chart
-AI_MODEL = "gemini-3.1-pro-preview"
+AI_MODEL = "gemini-3.8-flash"
 
 # --- Setup & Config ---
 st.set_page_config(page_title="ERP PMO Galaxy Dashboard", page_icon="🌌", layout="wide")
@@ -476,7 +476,7 @@ def main() -> None:
     # ------------------------------------------------------------------ tab1
     with tab1:
         st.subheader("🤖 AI SteerCo Report (役員向け分析)")
-        if st.button("✨ Gemini 3.1 Pro でプロジェクト状況を分析する"):
+        if st.button("✨ Gemini 3.8 Flash でプロジェクト状況を分析する"):
             with st.spinner("AIがプロジェクトを分析中...（少々お待ちを）"):
                 summary_for_ai = {
                     "Project": proj,

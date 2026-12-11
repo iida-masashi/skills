@@ -86,7 +86,7 @@ def call_gemini(api_key, prompt):
     if not client:
         return None
 
-    models = [DEFAULT_MODEL, "gemini-2.5-flash", "gemini-2.0-flash"]
+    models = [DEFAULT_MODEL, "gemini-3.5-flash-lite"]
     for model_name in dict.fromkeys(models):
         try:
             response = client.models.generate_content(model=model_name, contents=prompt)

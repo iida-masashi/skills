@@ -331,7 +331,7 @@ prompt = f"""
 """
 
 response = client.models.generate_content(
-    model=DEFAULT_MODEL,  # gemini_client.DEFAULT_MODEL（gemini-3.1-flash-lite-preview）,
+    model=DEFAULT_MODEL,  # gemini_client.DEFAULT_MODEL（gemini-3.8-flash）
     contents=prompt,
     config=types.GenerateContentConfig(
         temperature=0.1,
