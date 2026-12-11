@@ -13,7 +13,7 @@ Web検索とURL取得を行うSkill。**標準ではGemini APIを使い、失敗
 初回のみ依存解決:
 
 ```powershell
-uv sync --directory claude-gemini-skills/web-search
+uv sync --directory claude-gemini-skills/dev/web-search
 ```
 
 APIキー/認証は既定で `<gemini-workdir>\.env` から自動読み込みされる（`GEMINI_SKILL_ENV_PATH`で上書き可）。両スクリプトとも起動時に以下の順で認証情報を解決する。
@@ -30,7 +30,7 @@ APIキー/認証は既定で `<gemini-workdir>\.env` から自動読み込みさ
 ### Web検索
 
 ```powershell
-uv run --project "C:/Users/iidam/claude-gemini-skills/web-search" python "C:/Users/iidam/claude-gemini-skills/web-search/tools/gemini_websearch.py" "検索クエリ"
+uv run --project "C:/Users/iidam/claude-gemini-skills/dev/web-search" python "C:/Users/iidam/claude-gemini-skills/dev/web-search/tools/gemini_websearch.py" "検索クエリ"
 ```
 
 出力: （出典0件の場合は先頭に`[WARNING]`検索未実行警告） + Geminiの回答本文 + `--- 検索クエリ ---`（Geminiが実際にGoogle検索した語句） + `--- 出典 ---`（実URL解決済み） + `--- 文単位の裏付け監査 (Grounding Audit) ---`（Status: 帰属あり・未検証 / WARNING / 監査不能）。
@@ -48,7 +48,7 @@ uv run --project "C:/Users/iidam/claude-gemini-skills/web-search" python "C:/Use
 ### URL取得（WebFetch相当）
 
 ```powershell
-uv run --project "C:/Users/iidam/claude-gemini-skills/web-search" python "C:/Users/iidam/claude-gemini-skills/web-search/tools/gemini_webfetch.py" "<URL>" ["追加の指示（省略可）"]
+uv run --project "C:/Users/iidam/claude-gemini-skills/dev/web-search" python "C:/Users/iidam/claude-gemini-skills/dev/web-search/tools/gemini_webfetch.py" "<URL>" ["追加の指示（省略可）"]
 ```
 
 追加の指示を省略した場合のデフォルトは要約＋グラウンディング規律＋取得失敗トークン(`RETRIEVAL_FAILED`)指示。
@@ -83,7 +83,7 @@ uv run --project "C:/Users/iidam/claude-gemini-skills/web-search" python "C:/Use
 ## 実行例
 
 ```powershell
-$ uv run --directory claude-gemini-skills/web-search python tools/gemini_websearch.py "Gemini 3.8 Flash リリース日"
+$ uv run --directory claude-gemini-skills/dev/web-search python tools/gemini_websearch.py "Gemini 3.8 Flash リリース日"
 (Geminiによる回答本文)
 
 --- 検索クエリ (web_search_queries) ---
@@ -100,7 +100,7 @@ Status: 帰属あり・未検証 (すべての主要文章にWeb出典への帰�
 
 
 ```powershell
-$ uv run --directory claude-gemini-skills/web-search python tools/gemini_webfetch.py "https://example.com/article"
+$ uv run --directory claude-gemini-skills/dev/web-search python tools/gemini_webfetch.py "https://example.com/article"
 --- 取得ステータス ---
 URL_RETRIEVAL_STATUS_SUCCESS  https://example.com/article
 
@@ -108,13 +108,13 @@ URL_RETRIEVAL_STATUS_SUCCESS  https://example.com/article
 ```
 
 ```powershell
-$ uv run --directory claude-gemini-skills/web-search python tools/gemini_websearch.py "A社の創業者はB財団の理事を務めている" --refute
+$ uv run --directory claude-gemini-skills/dev/web-search python tools/gemini_websearch.py "A社の創業者はB財団の理事を務めている" --refute
 (反証志向のプロンプトに変換されて実行される。肯定情報より否定・矛盾する情報を優先的に探し、
  混同の背景〈似た名前の別法人、社名の連想等〉まで報告する)
 ```
 
 ```powershell
-$ uv run --directory claude-gemini-skills/web-search python tools/gemini_websearch.py "架空商事株式会社の本社所在地" --verify-claim
+$ uv run --directory claude-gemini-skills/dev/web-search python tools/gemini_websearch.py "架空商事株式会社の本社所在地" --verify-claim
 (grounding済みの文をclaim単位とし、その出典URLごとに1回問い合わせて集約した判定が付く)
 
 --- 出典の裏付けチェック（--verify-claim、grounding済みの文をclaim単位に集約して判定） ---
@@ -128,7 +128,7 @@ $ uv run --directory claude-gemini-skills/web-search python tools/gemini_websear
 ```
 
 ```powershell
-$ uv run --directory claude-gemini-skills/web-search python tools/gemini_webfetch.py "https://ja.wikipedia.org/wiki/架空商事" --check "架空商事の本社は東京都千代田区にある"
+$ uv run --directory claude-gemini-skills/dev/web-search python tools/gemini_webfetch.py "https://ja.wikipedia.org/wiki/架空商事" --check "架空商事の本社は東京都千代田区にある"
 (1URL単発での主張検証。構造化出力で判定され、「裏付けあり」には原文引用が付く)
 
 [1] 裏付けあり  架空商事の本社は東京都千代田区にある

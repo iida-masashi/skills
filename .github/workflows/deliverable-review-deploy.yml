@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'deliverable-review/**'
+      - 'dev/deliverable-review/**'
       - '.github/workflows/deliverable-review-deploy.yml'
   workflow_dispatch:
 
@@ -23,7 +23,7 @@ jobs:
       contents: read
     defaults:
       run:
-        working-directory: deliverable-review
+        working-directory: dev/deliverable-review
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -78,7 +78,7 @@ jobs:
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
-          context: ./deliverable-review
+          context: ./dev/deliverable-review
           push: true
           tags: |
             ${{ steps.meta.outputs.image }}

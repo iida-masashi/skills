@@ -4,7 +4,7 @@ Gemini API (Google Search grounding) を使ったWeb検索ツール。
 Claude CodeのWebSearchツールの代替。GEMINI_API_KEY / GOOGLE_API_KEYが必要。
 
 使い方:
-    cd claude-gemini-skills/web-search && uv run python tools/gemini_websearch.py "検索したい質問や単語"
+    cd claude-gemini-skills/dev/web-search && uv run python tools/gemini_websearch.py "検索したい質問や単語"
 
 APIキー/Vertex AI設定は既定で C:/Users/iidam/gemini/.env から読み込む
 (環境変数 GEMINI_SKILL_ENV_PATH で上書き可能。GOOGLE_GENAI_USE_VERTEXAI=true の場合はAPIキー不要、ADC認証を使用)。

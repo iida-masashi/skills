@@ -8,7 +8,7 @@ Geminiが実際にライブ取得したかキャッシュを使ったかはurl_r
 判別できない点に注意)。
 
 使い方:
-    cd claude-gemini-skills/web-search && uv run python tools/gemini_webfetch.py <URL> ["追加の指示"]
+    cd claude-gemini-skills/dev/web-search && uv run python tools/gemini_webfetch.py <URL> ["追加の指示"]
 
 追加の指示を省略した場合はDEFAULT_INSTRUCTION（要約＋グラウンディング規律＋取得失敗トークン指示）を使う。
 

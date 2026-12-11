@@ -17,4 +17,4 @@ _secrets/
 
 # 個人研究Vault(阿波説)専用メンテナンススクリプト・GPS座標等の生データ
 # 個人絶対パスがハードコードされており、ツール再配布の趣旨にも合わないため非公開
-/vault-api/tools/maintenance/
+/vault/vault-api/tools/maintenance/

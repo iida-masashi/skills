@@ -6,7 +6,7 @@
 
 使い方（convMD リポジトリの uv 環境で実行する。pymupdf と google-genai が必要）:
     cd C:/Users/iidam/gemini/convMD
-    uv run python -X utf8 C:/Users/iidam/claude-gemini-skills/convmd/scripts/pdf_ocr.py \
+    uv run python -X utf8 C:/Users/iidam/claude-gemini-skills/vault/convmd/scripts/pdf_ocr.py \
         <PDF> --pages 76-84 --out-dir <出力先> --prompt-file <プロンプト.txt>
 
 - --pages は `5`、`1-3`、`1,4,7-9` の形式（1始まり）。

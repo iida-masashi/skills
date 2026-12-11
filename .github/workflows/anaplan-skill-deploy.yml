@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'anaplan-skill/**'
+      - 'business/anaplan-skill/**'
       - '.github/workflows/anaplan-skill-deploy.yml'
   workflow_dispatch:
 
@@ -55,7 +55,7 @@ jobs:
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
-          context: ./anaplan-skill
+          context: ./business/anaplan-skill
           push: true
           tags: |
             ${{ steps.meta.outputs.image }}

@@ -42,7 +42,7 @@ Web検索・URL取得を行うスキル。
 * **取得失敗の明示**: `gemini_webfetch.py`は`URL_RETRIEVAL_STATUS_SUCCESS`以外の場合、要約本文より前に取得ステータスと警告を表示する。
 * **高速実URL並列解決**: 302 Location ヘッダーの即時抽出により、巨大PDFや403遮断サイトでも実URLの欠落・タイムアウトなし（最大8並列）。
 
-このスキルディレクトリ自体が独立したuvプロジェクト（依存は`google-genai`および`pydantic`）。初回のみ `uv sync --directory "C:/Users/iidam/claude-gemini-skills/web-search"` で依存解決する。
+このスキルディレクトリ自体が独立したuvプロジェクト（依存は`google-genai`および`pydantic`）。初回のみ `uv sync --directory "C:/Users/iidam/claude-gemini-skills/dev/web-search"` で依存解決する。
 
 両スクリプトはAPIキー/Vertex AI設定を既定で `C:\Users\iidam\gemini\.env` から自動読み込みする（環境変数`GEMINI_SKILL_ENV_PATH`でパスを上書き可能）。
 - **認証フェイルセーフ**: `GOOGLE_APPLICATION_CREDENTIALS` が存在しないファイルを指している場合は環境変数から自動除外して標準エラー（`stderr`）に警告を出し、`GEMINI_API_KEY` / `GOOGLE_API_KEY` によるAPIキー認証（`vertexai=False`）へ安全にフォールバックする（明示的にVertex AIを優先強制したい場合は `GEMINI_SKILL_FORCE_VERTEX=true` を設定）。
@@ -50,7 +50,7 @@ Web検索・URL取得を行うスキル。
 ### Web検索（検索クエリを投げて要約・出典・裏付け監査を得る）
 
 ```powershell
-uv run --project "C:/Users/iidam/claude-gemini-skills/web-search" python "C:/Users/iidam/claude-gemini-skills/web-search/tools/gemini_websearch.py" "検索クエリ"
+uv run --project "C:/Users/iidam/claude-gemini-skills/dev/web-search" python "C:/Users/iidam/claude-gemini-skills/dev/web-search/tools/gemini_websearch.py" "検索クエリ"
 ```
 
 出力: （出典0件の場合は先頭に`[WARNING]`検索未実行警告）+ Geminiによる回答本文 + `--- 検索クエリ ---` + `--- 出典 ---` + `--- 文単位の裏付け監査 (Grounding Audit) ---`（Status: 帰属あり・未検証 / WARNING / 監査不能）。
@@ -66,7 +66,7 @@ uv run --project "C:/Users/iidam/claude-gemini-skills/web-search" python "C:/Use
 ### URL取得（特定URLの内容を取得・要約する、WebFetch相当）
 
 ```powershell
-uv run --project "C:/Users/iidam/claude-gemini-skills/web-search" python "C:/Users/iidam/claude-gemini-skills/web-search/tools/gemini_webfetch.py" "<URL>" ["追加の指示（省略可、既定は要約）"]
+uv run --project "C:/Users/iidam/claude-gemini-skills/dev/web-search" python "C:/Users/iidam/claude-gemini-skills/dev/web-search/tools/gemini_webfetch.py" "<URL>" ["追加の指示（省略可、既定は要約）"]
 ```
 
 出力: `--- 取得ステータス ---`（`URL_RETRIEVAL_STATUS_SUCCESS`または`FAILED`等と実際に取得できたURL。取得情報が無い場合もその旨を表示）+ SUCCESS以外の場合は`[WARNING]`取得失敗警告 + Geminiによる回答本文。なお、GoogleのリダイレクトURL（`vertexaisearch...`）が渡された場合も自動で実URLへ逆引き解決してから取得します。
@@ -78,10 +78,10 @@ uv run --project "C:/Users/iidam/claude-gemini-skills/web-search" python "C:/Use
 
 ```powershell
 # 悪い例: 全文要約は本文が長くなりがち
-uv run --project "C:/Users/iidam/claude-gemini-skills/web-search" python "C:/Users/iidam/claude-gemini-skills/web-search/tools/gemini_webfetch.py" "<URL>" "このページの内容を詳しく要約して"
+uv run --project "C:/Users/iidam/claude-gemini-skills/dev/web-search" python "C:/Users/iidam/claude-gemini-skills/dev/web-search/tools/gemini_webfetch.py" "<URL>" "このページの内容を詳しく要約して"
 
 # 良い例: 欲しい数値・事実だけに絞る
-uv run --project "C:/Users/iidam/claude-gemini-skills/web-search" python "C:/Users/iidam/claude-gemini-skills/web-search/tools/gemini_webfetch.py" "<URL>" "このページに記載されている削減時間・対象工場数の数値だけを、原文の表現のまま抜き出して。他の説明は不要"
+uv run --project "C:/Users/iidam/claude-gemini-skills/dev/web-search" python "C:/Users/iidam/claude-gemini-skills/dev/web-search/tools/gemini_webfetch.py" "<URL>" "このページに記載されている削減時間・対象工場数の数値だけを、原文の表現のまま抜き出して。他の説明は不要"
 ```
 
 ## オプション機能：さらに厳密な検証モード（明示的に指定したときだけ使う）
@@ -111,12 +111,12 @@ uv run --project "C:/Users/iidam/claude-gemini-skills/web-search" python "C:/Use
 ### 並列Web調査（Gemini CLIエージェントに丸ごと委譲）【非推奨・使わない。上の「運用方針」2 参照】
 
 ```powershell
-uv run --project "C:/Users/iidam/claude-gemini-skills/web-search" python "C:/Users/iidam/claude-gemini-skills/web-search/tools/gemini_parallel.py" -o "<scratchpad>/research" "調査1" "調査2" "調査3"
+uv run --project "C:/Users/iidam/claude-gemini-skills/dev/web-search" python "C:/Users/iidam/claude-gemini-skills/dev/web-search/tools/gemini_parallel.py" -o "<scratchpad>/research" "調査1" "調査2" "調査3"
 # 調査が多い場合: 1行1調査のファイル（空行・#行は無視）
-uv run --project "C:/Users/iidam/claude-gemini-skills/web-search" python "C:/Users/iidam/claude-gemini-skills/web-search/tools/gemini_parallel.py" -o "<scratchpad>/research" -f queries.txt
+uv run --project "C:/Users/iidam/claude-gemini-skills/dev/web-search" python "C:/Users/iidam/claude-gemini-skills/dev/web-search/tools/gemini_parallel.py" -o "<scratchpad>/research" -f queries.txt
 ```
 
-- **パス指定（`--project` 推奨）**: `uv run --project "C:/Users/iidam/claude-gemini-skills/web-search"` を使うことで呼び出し元のカレントディレクトリ（cwd）が維持されるため、`-f` や `-o` に相対パスをそのまま渡せる（`uv run --directory` を使う場合は cwd が移動するため絶対パス指定が必須）。
+- **パス指定（`--project` 推奨）**: `uv run --project "C:/Users/iidam/claude-gemini-skills/dev/web-search"` を使うことで呼び出し元のカレントディレクトリ（cwd）が維持されるため、`-f` や `-o` に相対パスをそのまま渡せる（`uv run --directory` を使う場合は cwd が移動するため絶対パス指定が必須）。
 - 各調査は `<out_dir>/qNN.md` にYAMLフロントマター（`query`, `timestamp`, `model`, `status`, `elapsed_sec`, `dead_links`, `unreachable_links`, `low_quality_links`, `unverified_lines`, `unsupported_lines`, `conclusion_unverified`, `stripped_reasoning_lines`, `quote_mismatch`, `no_quote`, `off_topic_links`）および先頭のサマリバナー（`> [検証サマリ] URL n件 / 生存 a / 404 b / 確認不能 c / 低品質 d / 未検証行 e / 引用不一致 f / 裏付けなし m`、および結論未確認時の2種類の警告バナー：生存URL不足時は `> [警告] 根拠となる生存URLが不足しています。結論は一次資料で未確認として扱ってください。`、引用不一致・両方該当時は `> [警告] 根拠行の多くで、URLが死んでいるか、引用がページに存在しません。結論は一次資料で未確認として扱ってください。`）付きで保存される（stderrは `qNN.stderr.log`）。標準出力は `[qNN] OK/FAIL 秒数 パス`（死んだURLや未検証行がある場合は `[WARN] dead=X unverified=Y`、結論未確認時は `⚠ conclusion-unverified`、引用不一致が1件以上ある場合は `quote-mismatch=n` を付記）と各回答の先頭 `--preview` 文字（既定400、`0`で非表示）だけ。全文が要る調査だけ後から `qNN.md` を読む。
 - Gemini CLIが回答先頭に出力することがある内部思考ログ（`💡thought` / `Thought:` / `thinking` ブロックや `CRITICAL INSTRUCTION` / `I will use` 等のメタ独白行）は自動で除去され、除去行数がフロントマターの `stripped_reasoning_lines` に記録される（除去後に空になる場合は安全のため元のテキストを保持し `status: OK(empty-after-strip)` とする）。
 - 回答中のGoogle転送URL（`vertexaisearch...grounding-api-redirect`、末尾の `=` パディング含む）は実URLに自動置換される。解決できなかったものは `(出典URL解決失敗)` になる。さらに本文中の生URL（日本語パスを含むURLも自動パーセントエンコードして検査し、表示は可読な日本語のまま保持。助詞密着時は助詞除去URLへ自動フォールバック）に対してもHTTP疎通チェック・SSRF検査・低品質ドメイン判定を行い、404/410には `[DEAD-LINK: 404]`、401/403/429や到達不能には `[UNCHECKED: 403|UNREACHABLE]`、プライベートIPや非http(s)スキームには `[UNCHECKED: BLOCKED]`、SNS・個人ブログ等には `[LOW-QUALITY-DOMAIN]` を付与する（Markdownリンク `[text](url)` の場合は `)` の直後にタグを配置しリンク構文を壊さない）。

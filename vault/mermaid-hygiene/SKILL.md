@@ -85,21 +85,21 @@ flowchart TD
 
 ### 1. 単体ファイル検証
 ```powershell
-python "C:\Users\iidam\claude-gemini-skills\mermaid-hygiene\scripts\validate_mermaid.py" "D:\Vault\religion\01_宗派・異端研究\05_法華・日蓮系\日蓮正宗.md"
+python "C:\Users\iidam\claude-gemini-skills\vault\mermaid-hygiene\scripts\validate_mermaid.py" "D:\Vault\religion\01_宗派・異端研究\05_法華・日蓮系\日蓮正宗.md"
 ```
 
 ### 2. Vault全体の全件検証
 ```powershell
-python "C:\Users\iidam\claude-gemini-skills\mermaid-hygiene\scripts\validate_mermaid.py" "D:\Vault\religion"
+python "C:\Users\iidam\claude-gemini-skills\vault\mermaid-hygiene\scripts\validate_mermaid.py" "D:\Vault\religion"
 ```
 
 ### 3. Quartz公開ディレクトリの検証
 ```powershell
-python "C:\Users\iidam\claude-gemini-skills\mermaid-hygiene\scripts\validate_mermaid.py" "C:\Users\iidam\quartz-religion\content"
+python "C:\Users\iidam\claude-gemini-skills\vault\mermaid-hygiene\scripts\validate_mermaid.py" "C:\Users\iidam\quartz-religion\content"
 ```
 
 ### 4. 自動修正（Rule 7 のみ）
 `--fix` を付けると、暗色背景なのに白文字指定がないノードのラベルを `<div style='color:#ffffff;'>…</div>` で囲む。暗色の判定はブロック単位（`classDef`・`style`・`class`・`:::`・div内の`background:`）で、改行コード（CRLF/LF）は維持する。Rule 9（白文字なのに暗色背景がない）は自動修正しないので、文字を黒にして淡色fillを明示する形に手で直す。
 ```powershell
-python "C:\Users\iidam\claude-gemini-skills\mermaid-hygiene\scripts\validate_mermaid.py" --fix "D:\Vault\cpg"
+python "C:\Users\iidam\claude-gemini-skills\vault\mermaid-hygiene\scripts\validate_mermaid.py" --fix "D:\Vault\cpg"
 ```

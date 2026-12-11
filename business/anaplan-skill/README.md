@@ -7,7 +7,7 @@ Anaplanのワークスペース履歴監査（History Audit）とモデル解析
 | [SKILL.md](SKILL.md) | スキルの目的と主要機能の概要 |
 | [libs/history_audit/config.example.py](libs/history_audit/config.example.py) | 設定ファイルのサンプル（`config.py`としてコピーして使用） |
 | [run_local.ps1](run_local.ps1) | Model Analyzerをローカルで起動するPowerShellスクリプト |
-| [Dockerfile](Dockerfile) / [.github/workflows/anaplan-skill-deploy.yml](../.github/workflows/anaplan-skill-deploy.yml) | Cloud Runデプロイ用のコンテナ定義とGitHub Actionsワークフロー |
+| [Dockerfile](Dockerfile) / [.github/workflows/anaplan-skill-deploy.yml](../../.github/workflows/anaplan-skill-deploy.yml) | Cloud Runデプロイ用のコンテナ定義とGitHub Actionsワークフロー |
 
 ## Quick Start
 
@@ -127,7 +127,7 @@ pwsh -File "run_local.ps1" -EnvFile "<.envファイルへのパス>"
 
 ## Cloud Runへのデプロイ
 
-`anaplan-skill/**`への変更を`main`ブランチにpushすると、[.github/workflows/anaplan-skill-deploy.yml](../.github/workflows/anaplan-skill-deploy.yml)（モノレポルート`claude-gemini-skills/.github/workflows/`に配置、GitHubはこの場所しか認識しない）が自動的にDockerイメージをビルドし、Google Cloud Run（サービス名 `anaplan-model-analyzer`、リージョン `asia-northeast1`）へデプロイする。
+`business/anaplan-skill/**`への変更を`main`ブランチにpushすると、[.github/workflows/anaplan-skill-deploy.yml](../../.github/workflows/anaplan-skill-deploy.yml)（モノレポルート`claude-gemini-skills/.github/workflows/`に配置、GitHubはこの場所しか認識しない）が自動的にDockerイメージをビルドし、Google Cloud Run（サービス名 `anaplan-model-analyzer`、リージョン `asia-northeast1`）へデプロイする。
 
 - **GCP↔GitHub Actions認証**: Workload Identity Federation（長期キー不要。プロジェクト`trim-opus-407712`の既存プール`github-pool`/プロバイダ`sera-provider`を再利用）
 - **イメージ格納先**: 既存のArtifact Registryリポジトリ`apps`（`asia-northeast1`）
