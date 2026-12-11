@@ -4,7 +4,7 @@
 
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
+[![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://github.com/astral-sh/ruff)
 [![Pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit)](https://github.com/pre-commit/pre-commit)
 
 ---
@@ -38,7 +38,7 @@
 Backlog API と Gemini AI を連携した ERP 導入プロジェクト向けインタラクティブ PMO ダッシュボード：
 
 ```bash
-.venv/Scripts/streamlit run scripts/app_backlog.py
+uv run streamlit run scripts/app_backlog.py
 ```
 
 **タブ構成と機能：**
@@ -94,10 +94,10 @@ python scripts/fetch_finance_data.py --ticker 5988.T --trends
 ```bash
 # リポジトリをクローン（consultant-toolkit はモノレポ内のサブフォルダ）
 git clone https://github.com/iida-masashi/skills.git
-cd skills/consultant-toolkit
+cd skills/business/consultant-toolkit
 
-# 依存パッケージをインストール（editable mode）
-pip install -e .
+# 依存パッケージをインストール（uv.lock に固定、開発用ツールも含む）
+uv sync
 ```
 
 ### 2. 環境変数設定
@@ -116,16 +116,16 @@ OPENAI_API_KEY=your_openai_api_key_here
 
 ```bash
 # 企業・SCM分析ダッシュボード
-.venv/Scripts/streamlit run scripts/app_finance.py
+uv run streamlit run scripts/app_finance.py
 
 # ERP PMO Galaxy Dashboard
-.venv/Scripts/streamlit run scripts/app_backlog.py
+uv run streamlit run scripts/app_backlog.py
 
 # マーケット分析ダッシュボード
-.venv/Scripts/streamlit run scripts/app_market_watch.py
+uv run streamlit run scripts/app_market_watch.py
 
 # ブランド評判分析ダッシュボード
-.venv/Scripts/streamlit run scripts/app_marketing.py
+uv run streamlit run scripts/app_marketing.py
 ```
 
 ### 4. CLI ツール使用例
@@ -194,11 +194,14 @@ consultant-toolkit/
 │   ├── excel_to_csv_cli.py            # Excel→CSV変換CLI
 │   ├── data_analyzer.py               # データ分析ユーティリティ
 │   ├── generate_report.py             # レポート生成
-│   └── generate_rfp_package.py        # RFPパッケージ生成
+│   ├── generate_rfp_package.py        # RFPパッケージ生成
+│   └── run_pipeline.ps1               # 分析パイプライン一括実行（PowerShell）
 ├── tests/                              # テスト
 ├── docs/                               # ドキュメント
+├── references/                         # スクリプト利用ガイド（SKILL.mdから参照）
 ├── templates/                          # Excelテンプレート
-├── pyproject.toml                      # パッケージ定義・依存管理
+├── pyproject.toml                      # パッケージ定義・依存・ruff設定
+├── uv.lock                             # 依存のロックファイル
 ├── mypy.ini                            # 型チェック設定
 └── README.md                           # 本ファイル
 ```
@@ -277,21 +280,22 @@ financial:
 ### 型チェック
 
 ```bash
-mypy scripts/
+uv run mypy libs
 ```
 
 ### テスト実行
 
 ```bash
 pytest tests/
-pytest --cov=scripts --cov-report=html tests/
+pytest --cov=libs/consultant_toolkit --cov-report=html tests/
 pytest -m "not integration and not slow"
 ```
 
-### コードフォーマット
+### Lint・フォーマット
 
 ```bash
-black scripts/
+uv run ruff check .
+uv run ruff format .
 ```
 
 ---
@@ -308,7 +312,7 @@ black scripts/
 
 ## 📝 ライセンス
 
-MIT License - 詳細は [LICENSE](../LICENSE) を参照
+MIT License - 詳細は [LICENSE](../../LICENSE) を参照
 
 ---
 

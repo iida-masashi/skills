@@ -29,7 +29,7 @@
 ```bash
 # Example test commands
 pytest tests/ -v
-pytest --cov=scripts
+pytest --cov=libs/consultant_toolkit
 ```
 
 ## Screenshots (if applicable)

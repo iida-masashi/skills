@@ -22,7 +22,7 @@ Apply this to every note and report this toolkit produces: financial metrics, pe
 ## Architecture
 
 ```
-libs/consultant_toolkit/     # Core library (pip install -e .)
+libs/consultant_toolkit/     # Core library (uv sync / pip install -e .)
   constants.py               # Single source of truth for all constants
   financial_metrics.py       # ROIC, CCC, DIO/DSO/DPO
   finance_data.py            # yfinance data fetching
@@ -47,4 +47,4 @@ scripts/                     # Entry points
 To keep the initial context window clean and fast, detailed CLI usage instructions and setup are stored in external reference files. **DO NOT GUESS CLI COMMANDS.**
 
 - **If you need to run a dashboard, a deep analysis script, or an ERP PMO tool**, you MUST first read `references/scripts_usage.md` to get the exact command and arguments.
-- **Example**: `read_file("Skills/consultant-toolkit/references/scripts_usage.md")`
+- **Example**: `read_file("~/.claude/skills/consultant-toolkit/references/scripts_usage.md")`

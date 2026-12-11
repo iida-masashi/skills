@@ -41,18 +41,14 @@ source .venv/bin/activate
 ### 3. 依存関係のインストール
 
 ```bash
-# パッケージをeditable modeでインストール
-pip install -e .
-
-# 開発ツール（テスト・リント・フォーマッター）
-pip install pytest pytest-cov black ruff mypy pre-commit
+# 依存（開発ツール含む）を uv.lock どおりにインストール
+uv sync
 ```
 
 ### 4. Pre-commitフックのインストール
 
 ```bash
-pip install pre-commit
-pre-commit install
+uvx pre-commit install
 ```
 
 ---
@@ -63,14 +59,10 @@ Pre-commitフックは、コミット前に自動でコード品質チェック�
 
 ### インストール済みフック
 
-1. **Black** - コードフォーマッター
-2. **isort** - import文の整理
-3. **ruff** - リンター（コード規約チェック）
-4. **mypy** - 型チェック（utils/モジュールのみ）
-5. **bandit** - セキュリティ脆弱性チェック
-6. **yamllint** - YAML構文チェック
-7. **markdownlint** - Markdown構文チェック
-8. **codespell** - スペルチェック
+1. **pre-commit-hooks** - 末尾空白・EOF・YAML/JSON/TOML構文・秘密鍵検出・マージ競合など
+2. **ruff / ruff-format** - リント（import整理を含む）とフォーマット
+3. **mypy** - 型チェック（`libs/consultant_toolkit/` のみ）
+4. **bandit** - セキュリティ脆弱性チェック（テスト除外）
 
 ### 使用方法
 
@@ -92,7 +84,7 @@ git commit -m "feat: add new feature"
 pre-commit run --all-files
 
 # 特定のフックのみ実行
-pre-commit run black --all-files
+pre-commit run ruff-format --all-files
 pre-commit run ruff --all-files
 ```
 
@@ -171,24 +163,24 @@ pytest -n auto
 ### コードフォーマット
 
 ```bash
-# Black（自動フォーマット）
-black scripts/ tests/
+# ruff format（自動フォーマット）
+uv run ruff format libs/ scripts/ tests/
 
 # チェックのみ（変更なし）
-black --check scripts/ tests/
+uv run ruff format --check libs/ scripts/ tests/
 
 # 差分表示
-black --diff scripts/ tests/
+uv run ruff format --diff libs/ scripts/ tests/
 ```
 
 ### インポート整理
 
 ```bash
-# isortで自動整理
-isort scripts/ tests/
+# ruff の I ルール（isort互換）で自動整理
+uv run ruff check --select I --fix libs/ scripts/ tests/
 
 # チェックのみ
-isort --check scripts/ tests/
+uv run ruff check --select I libs/ scripts/ tests/
 ```
 
 ### リント（コード規約チェック）
@@ -288,11 +280,9 @@ pre-commit run --all-files
 
 ```bash
 # すべてのチェックを実行
-./scripts/run_ci_locally.sh  # （作成推奨）
-
-# または手動で
+# 手動で実行する
 pytest -m "not integration" --cov=libs/consultant_toolkit --cov-fail-under=70
-black --check libs/ scripts/ tests/
+ruff format --check libs/ scripts/ tests/
 ruff check libs/ scripts/ tests/
 mypy libs/consultant_toolkit/ --config-file mypy.ini
 ```
@@ -358,9 +348,9 @@ git push origin v3.1.0
 
 ### Python
 
-- **PEP 8** 準拠（Black適用で自動対応）
-- 最大行長: **120文字**
-- インポート順序: isortで自動整理
+- **PEP 8** 準拠（ruff format で自動対応）
+- 最大行長: **100文字**（`pyproject.toml` の ruff 設定）
+- インポート順序: ruff の `I` ルールで自動整理
 - 型ヒント: `utils/` モジュールでは必須
 
 ### 命名規則
