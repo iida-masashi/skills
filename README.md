@@ -6,9 +6,15 @@ Claude Code と Gemini CLI の両方から共有して使う、自作エージ�
 
 スキルは分類フォルダ（`vault/` `business/` `dev/`）の下に置く。分類フォルダ直下の各サブフォルダが1つのスキル。`SKILL.md`（フロントマターに `name`/`description`）が本体。エージェントは`description`を見て自動的にスキルを発見・適用するため、通常は明示的に呼び出す必要はない。
 
+| 分類フォルダ | 内容 | スキル数 |
+|---|---|---|
+| `vault/` | Obsidian Vault の操作・公開・検証、Vault向けの各種調査（企業・業界・市場・宗教文化など） | 19 |
+| `business/` | コンサル業務ツール、提出物の自己点検 | 2 |
+| `dev/` | 開発・デプロイ・品質ゲート・Web検索・Anaplan連携 | 8 |
+
 いずれのSKILL.mdも `<vault>`、`<quartz-repo>`、`<convmd-repo>`、`<your-org>/<your-repo>` のようなプレースホルダを含む。自分の環境の実パス・リポジトリ名に置き換えて使う。
 
-### Obsidian Vault連携系（`vault/`）
+### Vault連携・調査系（`vault/`）
 
 | スキル | 使う場面 | 前提条件 |
 |---|---|---|
@@ -32,7 +38,7 @@ Claude Code と Gemini CLI の両方から共有して使う、自作エージ�
 | [`new-business-research`](./vault/new-business-research/) | 企業の新規事業・M&A候補・中長期戦略シナリオを、一次資料を保存して外部環境・PPM・市場・規制・競合M&A・候補の実在確認まで体系調査したいとき | `convmd`、`web-search`スキル |
 | [`company-deep-research`](./vault/company-deep-research/) | 企業グループの構造・沿革・事業と売上構成・財務・課題・生産物流IT体制を、決算短信や有価証券報告書などの一次情報だけで調査し、出典つきレポートにまとめたいとき | 特になし（指示書のみ）。`web-search`、`convmd`スキルがあると取得・保存が楽 |
 
-### 業務分析・データ処理系（`business/`）
+### コンサル業務・成果物系（`business/`）
 
 | スキル | 使う場面 | 前提条件 |
 |---|---|---|
@@ -41,7 +47,7 @@ Claude Code と Gemini CLI の両方から共有して使う、自作エージ�
 
 定番需要と販促リフトの分離分析（旧 `promo-forecast-skill`）は、別リポジトリの [darts-forecast-skill](https://github.com/iida-masashi/darts-forecast-skill) に統合し、このリポジトリからは削除した（真値付きベンチマーク・欠品補正・価格スイープ・ポートフォリオ・販促カレンダーを含む）。
 
-### 開発・レビュー系（`dev/`）
+### 開発・運用・データ基盤系（`dev/`）
 
 | スキル | 使う場面 | 前提条件 |
 |---|---|---|
