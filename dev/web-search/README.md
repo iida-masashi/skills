@@ -1,6 +1,6 @@
 # web-search
 
-Web検索とURL取得を行うSkill。**標準ではGemini APIを使い、失敗した場合のみClaudeネイティブのWebSearch/WebFetchにフォールバックする。**
+Web検索とURL取得を行うSkill。**2026-11-07 改訂の運用: 事実の確定は Claude の WebFetch で出典ページを直接読む。`gemini_websearch.py` は Claude の WebSearch で候補が出ないニッチな日本語情報の候補出し専用で、`gemini_parallel.py` は使わない。** 詳細は [SKILL.md](SKILL.md) の運用方針を参照。以下の「標準でGemini」前提の記述は旧運用の記録。
 
 | Document | Purpose |
 |----------|---------|
