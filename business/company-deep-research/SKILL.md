@@ -77,7 +77,7 @@ description: 企業グループの構造・沿革・事業と売上構成・財�
 
 ## 成果物を残す
 
-- 成果物は `~/workspace/research_notes/<対象>-<日付>/` に置き、`report.md` と、取得した一次資料を入れる `evidence/` で構成する。
+- 成果物は、ユーザー指定の場所（指定がなければカレントディレクトリ直下の `research_notes/<対象>-<日付>/`）に置き、`report.md` と、取得した一次資料を入れる `evidence/` で構成する。
 
 - 規模が大きい場合は観点別の詳細ファイルに分け、`report.md` を統合レポートにする。
 
@@ -87,11 +87,13 @@ description: 企業グループの構造・沿革・事業と売上構成・財�
 
 - 各段階の最後に、判明した事実の一覧と未確認事項の一覧を分けて報告する。
 
-## Available connectors
+## 使えるツール
 
-- Use `muse.connector_search` to find other connectors and `muse.skill_search` to find related skills.
+- 一次資料の検索・取得には `web-search` スキル（出典ページは WebFetch で直接読む）、保存・Markdown 化には `convmd` スキルを使う。
 
-- If nothing here fits, look on the web for a maintained API or MCP server and set it up with [Custom Connectors and MCPs](/opt/muse/skills/custom-connector-setup/SKILL.md), or build a custom connector.
+- EDINET・適時開示・企業 IR などを扱える MCP サーバーやコネクタが環境にあれば、それを優先して使う。
+
+- 適したものがなければ、Web で保守されている公式 API や MCP サーバーを探して導入するか、必要な取得処理を自作する。
 
 ## Alternatives for better results
 
