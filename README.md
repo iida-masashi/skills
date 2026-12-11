@@ -25,6 +25,12 @@ Claude Code と Gemini CLI の両方から共有して使う、自作エージ�
 | [`vault-kg-facts-check`](./vault/vault-kg-facts-check/) | facts ツールで表セルの値と出典（path:行）を取り、ノート内の数値を一次資料・出典行と逐語照合したいとき。値が取れない場合の切り分けを含む | 各 Vault の `_work/vault_mcp.py`（facts テーブル入り索引） |
 | [`vault-kg-bench`](./vault/vault-kg-bench/) | kg_bench の gold30・既知アイテム検索で検索品質（Hit@1／Hit@5／MRR）を grep ベースラインと比較測定したいとき。索引仕様の変更・再構築後の regression 確認、悪化時の切り分けを含む | 各 Vault の `_work/kg_bench/` スクリプト群、最新の KG 索引 |
 | [`vault-note-verification`](./vault/vault-note-verification/) | 阿波説Vault（awa-garden）の既存ノートの事実照合・訂正をしたいとき。一次資料のMD保存、原文照合、未検証・未取得の分離、frontmatter正規化、留保への改訂記録、重複ノート整理まで。新規作成用の`shrine-note-template`と対で使う | 特になし（手順書のみ） |
+| [`pe-market-research`](./vault/pe-market-research/) | PE投資先候補調査（プレイヤーマップ構築→資本構造・株主確認→M&A/OEM適性評価→ファクトチェック）を業界横断で行いたいとき | Workflowツール（`market_map_workflow.js`をagent実行）、WebSearch/WebFetch相当のツールアクセス |
+| [`solution-market-research`](./vault/solution-market-research/) | 特定機能領域（WMS/TMS/ERP/MES/CRM等）向けのソフトウェア/システムソリューションを業界横断で調査し、RFP候補一覧・ベンダー比較表・Fit/Gap適合度マトリクスを作りたいとき。AI生成の既存調査資料の裏取り・ハルシネーション（実在しない製品名等）チェックにも使う | `web-search`スキル |
+| [`industry-summary-research`](./vault/industry-summary-research/) | 産業カテゴリごとに業界の現状と課題（市場規模・構造・供給側・制度・課題・将来見通し・営業への接続の7層）を一次資料で調査し、カテゴリ配下のサマリーノートにまとめたいとき。企業調査・ITソリューション調査の上流の前提知識として使う | `web-search`、`convmd`スキル |
+| [`value-chain-research`](./vault/value-chain-research/) | 業界のバリューチェーン/サプライチェーン構造（組織ガバナンス、S&OP等のプロセス、企業別ITスタック、学術論文サーベイ、地域権限分界）を体系調査したいとき | `web-search`スキル |
+| [`new-business-research`](./vault/new-business-research/) | 企業の新規事業・M&A候補・中長期戦略シナリオを、一次資料を保存して外部環境・PPM・市場・規制・競合M&A・候補の実在確認まで体系調査したいとき | `convmd`、`web-search`スキル |
+| [`company-deep-research`](./vault/company-deep-research/) | 企業グループの構造・沿革・事業と売上構成・財務・課題・生産物流IT体制を、決算短信や有価証券報告書などの一次情報だけで調査し、出典つきレポートにまとめたいとき | 特になし（指示書のみ）。`web-search`、`convmd`スキルがあると取得・保存が楽 |
 
 ### 業務分析・データ処理系（`business/`）
 
@@ -32,12 +38,6 @@ Claude Code と Gemini CLI の両方から共有して使う、自作エージ�
 |---|---|---|
 | [`anaplan-skill`](./business/anaplan-skill/) | Anaplanの履歴監査（ユーザーアクティビティ分析）やモデル構造解析・依存関係可視化を行いたいとき | `uv`（venv構築）、Polars/NetworkX/PyVis等、`ANAPLAN_USER`/`ANAPLAN_PASSWORD`環境変数、streamlit（ダッシュボード） |
 | [`consultant-toolkit`](./business/consultant-toolkit/) | コンサル向け財務データ取得・SCM/財務ダッシュボード生成、企業分析レポート、ERP PMO自動化を行いたいとき | `pip install -e .`でパッケージインストール、yfinance、Prophet、streamlit。事前に`references/scripts_usage.md`を読む |
-| [`pe-market-research`](./business/pe-market-research/) | PE投資先候補調査（プレイヤーマップ構築→資本構造・株主確認→M&A/OEM適性評価→ファクトチェック）を業界横断で行いたいとき | Workflowツール（`market_map_workflow.js`をagent実行）、WebSearch/WebFetch相当のツールアクセス |
-| [`solution-market-research`](./business/solution-market-research/) | 特定機能領域（WMS/TMS/ERP/MES/CRM等）向けのソフトウェア/システムソリューションを業界横断で調査し、RFP候補一覧・ベンダー比較表・Fit/Gap適合度マトリクスを作りたいとき。AI生成の既存調査資料の裏取り・ハルシネーション（実在しない製品名等）チェックにも使う | `web-search`スキル |
-| [`industry-summary-research`](./business/industry-summary-research/) | 産業カテゴリごとに業界の現状と課題（市場規模・構造・供給側・制度・課題・将来見通し・営業への接続の7層）を一次資料で調査し、カテゴリ配下のサマリーノートにまとめたいとき。企業調査・ITソリューション調査の上流の前提知識として使う | `web-search`、`convmd`スキル |
-| [`value-chain-research`](./business/value-chain-research/) | 業界のバリューチェーン/サプライチェーン構造（組織ガバナンス、S&OP等のプロセス、企業別ITスタック、学術論文サーベイ、地域権限分界）を体系調査したいとき | `web-search`スキル |
-| [`new-business-research`](./business/new-business-research/) | 企業の新規事業・M&A候補・中長期戦略シナリオを、一次資料を保存して外部環境・PPM・市場・規制・競合M&A・候補の実在確認まで体系調査したいとき | `convmd`、`web-search`スキル |
-| [`company-deep-research`](./business/company-deep-research/) | 企業グループの構造・沿革・事業と売上構成・財務・課題・生産物流IT体制を、決算短信や有価証券報告書などの一次情報だけで調査し、出典つきレポートにまとめたいとき | 特になし（指示書のみ）。`web-search`、`convmd`スキルがあると取得・保存が楽 |
 
 定番需要と販促リフトの分離分析（旧 `promo-forecast-skill`）は、別リポジトリの [darts-forecast-skill](https://github.com/iida-masashi/darts-forecast-skill) に統合し、このリポジトリからは削除した（真値付きベンチマーク・欠品補正・価格スイープ・ポートフォリオ・販促カレンダーを含む）。
 
