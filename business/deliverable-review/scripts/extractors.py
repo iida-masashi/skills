@@ -6,7 +6,7 @@ later phases can report where findings came from and, for pptx/docx, write
 marks back to the originating shape/paragraph.
 """
 from dataclasses import dataclass, field
-from typing import List, Optional, Any
+from typing import Any
 
 
 @dataclass
@@ -18,14 +18,14 @@ class TextUnit:
     has_image_on_page: bool = False  # true if the slide/page contains an image
     has_table_on_page: bool = False  # true if the slide/page contains a table
     # Handles back to the source object so markers.py can annotate it later.
-    source_handle: Optional[Any] = None
+    source_handle: Any | None = None
 
 
 @dataclass
 class Document:
     path: str
     ext: str                         # ".pptx" | ".docx" | ".pdf"
-    units: List[TextUnit] = field(default_factory=list)
+    units: list[TextUnit] = field(default_factory=list)
     # Per-location aggregated text (used for copyright long-text + citation check)
     location_text: dict = field(default_factory=dict)
     # Per-location flags: has_image, has_table
@@ -63,7 +63,7 @@ def iter_shapes_recursive(shapes):
             yield shape
 
 
-def _pptx_hyperlinks(shape) -> List[str]:
+def _pptx_hyperlinks(shape) -> list[str]:
     """Link targets hidden behind display text (run hyperlinks, shape click
     actions, table-cell runs). `run.text` alone never shows them."""
     urls = []
@@ -176,7 +176,7 @@ def _is_heading(para) -> bool:
     return name.startswith(("Heading", "見出し", "Title", "表題"))
 
 
-def _docx_para_links(para) -> List[str]:
+def _docx_para_links(para) -> list[str]:
     try:
         return [h.url for h in para.hyperlinks if h.url]
     except Exception:

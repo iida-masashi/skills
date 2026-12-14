@@ -1,10 +1,11 @@
 """Create a sample pptx exercising all 8 checker categories."""
 import sys
 from pathlib import Path
+
 from pptx import Presentation
-from pptx.util import Inches, Pt
 from pptx.chart.data import CategoryChartData
 from pptx.enum.chart import XL_CHART_TYPE
+from pptx.util import Inches
 
 out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("sample_deliverable.pptx")
 

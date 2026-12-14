@@ -2,12 +2,9 @@
 tiny-font detection.
 """
 import re
-from collections import Counter, defaultdict
-from typing import List
 
-from checkers import Finding, SEVERITY_HIGH, SEVERITY_MEDIUM, SEVERITY_LOW, SEVERITY_INFO
+from checkers import SEVERITY_LOW, SEVERITY_MEDIUM, Finding
 from extractors import iter_shapes_recursive
-
 
 # ============================================================
 # 1. Title / page-number integrity
@@ -32,7 +29,7 @@ def _has_title_placeholder(slide) -> bool:
         return False
 
 
-def _extract_page_number_text(slide) -> List[str]:
+def _extract_page_number_text(slide) -> list[str]:
     """Look for shapes at the bottom of the slide that contain a digit-only
     or digit/total style string. Returns text candidates."""
     candidates = []
@@ -52,15 +49,13 @@ def _extract_page_number_text(slide) -> List[str]:
                 continue
         except Exception:
             pass
-        if re.search(r"^\s*(?:\d+|\d+\s*[/／]\s*\d+|p\.?\s*\d+|page\s*\d+)\s*$", txt, re.IGNORECASE):
-            candidates.append(txt)
-        elif re.search(r"\d+\s*[/／]\s*\d+", txt):
+        if re.search(r"^\s*(?:\d+|\d+\s*[/／]\s*\d+|p\.?\s*\d+|page\s*\d+)\s*$", txt, re.IGNORECASE) or re.search(r"\d+\s*[/／]\s*\d+", txt):
             candidates.append(txt)
     return candidates
 
 
-def check_title_page_number_integrity(doc) -> List[Finding]:
-    findings = []
+def check_title_page_number_integrity(doc) -> list[Finding]:
+    findings: list[Finding] = []
     if doc.ext != ".pptx":
         return findings
 
@@ -135,8 +130,8 @@ def _collect_fonts_in_slide(slide):
     return fonts
 
 
-def check_font_uniformity(doc) -> List[Finding]:
-    findings = []
+def check_font_uniformity(doc) -> list[Finding]:
+    findings: list[Finding] = []
     if doc.ext != ".pptx":
         return findings
 
@@ -171,7 +166,7 @@ def check_font_uniformity(doc) -> List[Finding]:
 # 3. Tiny font detection
 # ============================================================
 
-def _get_font_size_pt(run) -> float:
+def _get_font_size_pt(run) -> float | None:
     try:
         sz = run.font.size
         if sz is None:
@@ -181,8 +176,8 @@ def _get_font_size_pt(run) -> float:
         return None
 
 
-def check_tiny_font(doc) -> List[Finding]:
-    findings = []
+def check_tiny_font(doc) -> list[Finding]:
+    findings: list[Finding] = []
     if doc.ext != ".pptx":
         return findings
 
@@ -232,7 +227,7 @@ def check_tiny_font(doc) -> List[Finding]:
 # Entry
 # ============================================================
 
-def run_layout_checks(doc) -> List[Finding]:
+def run_layout_checks(doc) -> list[Finding]:
     findings = []
     findings.extend(check_title_page_number_integrity(doc))
     findings.extend(check_font_uniformity(doc))

@@ -9,7 +9,7 @@ Claude Code と Gemini CLI の両方から共有して使う、自作エージ�
 | 分類フォルダ | 内容 | スキル数 |
 |---|---|---|
 | `vault/` | Obsidian Vault の操作・公開・検証、Vault向けの各種調査（企業・業界・市場・宗教文化など） | 18 |
-| `business/` | コンサル業務ツール、提出物の自己点検、資料のMD化判定、BIレポートの現状整理 | 5 |
+| `business/` | コンサル業務ツール、提出物の自己点検、資料のMD化判定、成果物（レポート・帳票・画面など）の現状整理 | 5 |
 | `dev/` | 開発・デプロイ・品質ゲート・Web検索・Anaplan連携・MD全文索引（MCP） | 8 |
 | `etc/` | 上記に収まらないもの（Vault ノートの検証・テンプレート） | 2 |
 
@@ -45,8 +45,8 @@ Claude Code と Gemini CLI の両方から共有して使う、自作エージ�
 | [`consultant-toolkit`](./business/consultant-toolkit/) | コンサル向け財務データ取得・SCM/財務ダッシュボード生成、企業分析レポート、ERP PMO自動化を行いたいとき | `pip install -e .`でパッケージインストール、yfinance、Prophet、streamlit。事前に`references/scripts_usage.md`を読む |
 | [`deliverable-review`](./business/deliverable-review/) | クライアント提出前のPowerPoint/Word/PDFを自己点検（情報漏洩・AI生成痕跡・数値整合性・コンサルスタイル・戦略の質）し、メタデータを消したサニタイズ版を作りたいとき。Claude Code からは CLI＋Claude 自身の定性レビュー、ブラウザからは Cloud Run の Web UI（Gemini 3.8 Flash 定性レビュー既定ON） | Python 3.14（`python-pptx`/`python-docx`/`pdfplumber`/`pypdf`/`lxml`等をrequirements.txtからインストール）。Web UI の Gemini 定性レビュー利用時のみ`GOOGLE_API_KEY` |
 | [`convmd-triage`](./business/convmd-triage/) | フォルダ内のOffice・Visio・PDFをconvMDでMD化する前に、MD化すべきファイルかを判定し、承認後に変換・絞り込み・対応表作成まで行う | `uv` と convMD |
-| [`report-asis-requirements`](./business/report-asis-requirements/) | BIレポート・帳票の現状(As-Is)要件を、画面録画・定義書・データファイルなどから整理し1本のMarkdownにまとめる | なし |
-| [`report-dataflow-asis`](./business/report-dataflow-asis/) | BIレポートのデータの出どころと連携経路を、実績・計画・見込などの区分ごとに表と図で整理する | なし |
+| [`report-asis-requirements`](./business/report-asis-requirements/) | レポート・帳票・ダッシュボード・画面などの成果物の現状(As-Is)要件を、画面録画・定義書・データファイルなどから整理し1本のMarkdownにまとめる | なし |
+| [`report-dataflow-asis`](./business/report-dataflow-asis/) | 成果物（レポート・帳票・ダッシュボードなど）に届くデータの出どころと連携経路を、データ区分ごとに表と図で整理する | なし |
 
 定番需要と販促リフトの分離分析（旧 `promo-forecast-skill`）は、別リポジトリの [darts-forecast-skill](https://github.com/iida-masashi/darts-forecast-skill) に統合し、このリポジトリからは削除した（真値付きベンチマーク・欠品補正・価格スイープ・ポートフォリオ・販促カレンダーを含む）。
 

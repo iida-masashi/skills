@@ -2,12 +2,11 @@
 
 Each checker consumes a Document and returns a list of Finding records.
 """
-from dataclasses import dataclass, field
-from typing import List, Optional, Any
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass
+from typing import Any
 
 import patterns as P
-
 
 SEVERITY_HIGH = "HIGH"
 SEVERITY_MEDIUM = "MEDIUM"
@@ -24,14 +23,14 @@ class Finding:
     location_index: int
     evidence: str                  # matched string / snippet
     note: str = ""                 # extra context
-    source_handle: Optional[Any] = None
+    source_handle: Any | None = None
 
 
 # ------------------------------------------------------------
 # 1. URL contamination
 # ------------------------------------------------------------
 
-def check_url_contamination(doc) -> List[Finding]:
+def check_url_contamination(doc) -> list[Finding]:
     findings = []
     seen = set()  # same URL as visible text + hyperlink target → report once
     for u in doc.units:
@@ -57,7 +56,7 @@ def check_url_contamination(doc) -> List[Finding]:
 # 2. AI generation traces
 # ------------------------------------------------------------
 
-def check_ai_traces(doc) -> List[Finding]:
+def check_ai_traces(doc) -> list[Finding]:
     findings = []
     for u in doc.units:
         if u.kind == "hyperlink":
@@ -83,7 +82,7 @@ def check_ai_traces(doc) -> List[Finding]:
 # 3. Copyright risk
 # ------------------------------------------------------------
 
-def check_copyright(doc) -> List[Finding]:
+def check_copyright(doc) -> list[Finding]:
     """Long text without citation, plus images/tables without citation on page."""
     findings = []
 
@@ -134,11 +133,11 @@ def check_copyright(doc) -> List[Finding]:
 # 4. URL liveness (HEAD request)
 # ------------------------------------------------------------
 
-def check_url_liveness(doc, timeout: float = 5.0, max_workers: int = 10) -> List[Finding]:
+def check_url_liveness(doc, timeout: float = 5.0, max_workers: int = 10) -> list[Finding]:
     import requests
 
     # Collect unique URLs with their locations
-    url_to_locations = {}  # url -> list of (label, idx, handle)
+    url_to_locations: dict[str, list] = {}  # url -> list of (label, idx, handle)
     for u in doc.units:
         for url in P.extract_all_urls(u.text):
             url_to_locations.setdefault(url, []).append(
@@ -157,7 +156,7 @@ def check_url_liveness(doc, timeout: float = 5.0, max_workers: int = 10) -> List
         except requests.RequestException as e:
             return url, None, str(e.__class__.__name__)
 
-    findings = []
+    findings: list[Finding] = []
     if not url_to_locations:
         return findings
 
@@ -197,7 +196,7 @@ def check_url_liveness(doc, timeout: float = 5.0, max_workers: int = 10) -> List
 # 5. Verifiable claims (numbers/dates/rankings WITHOUT citation nearby)
 # ------------------------------------------------------------
 
-def check_verifiable_claims(doc) -> List[Finding]:
+def check_verifiable_claims(doc) -> list[Finding]:
     findings = []
     for u in doc.units:
         if u.kind == "hyperlink":
@@ -225,12 +224,12 @@ def check_verifiable_claims(doc) -> List[Finding]:
 # Orchestration
 # ------------------------------------------------------------
 
-def run_all(doc, skip_liveness: bool = False, strategy: bool = True) -> List[Finding]:
-    import numeric_integrity
-    import metadata as metadata_mod
+def run_all(doc, skip_liveness: bool = False, strategy: bool = True) -> list[Finding]:
     import internal_content
-    import style_checks
     import layout_checks
+    import metadata as metadata_mod
+    import numeric_integrity
+    import style_checks
 
     findings = []
     findings.extend(check_url_contamination(doc))

@@ -21,12 +21,9 @@ import re
 import shutil
 import zipfile
 from pathlib import Path
-from typing import List, Optional, Set
 
+from checkers import SEVERITY_HIGH, SEVERITY_MEDIUM, Finding
 from lxml import etree
-
-from checkers import Finding, SEVERITY_HIGH, SEVERITY_MEDIUM, SEVERITY_LOW, SEVERITY_INFO
-
 
 _CORE_ATTRS = [
     ("author", "作成者"),
@@ -41,7 +38,7 @@ _CORE_ATTRS = [
 _APP_TAGS = ("Company", "Manager", "HyperlinkBase")
 
 _W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
-_W = "{%s}" % _W_NS
+_W = f"{{{_W_NS}}}"
 _PKG_REL_NS = "http://schemas.openxmlformats.org/package/2006/relationships"
 _CT_NS = "http://schemas.openxmlformats.org/package/2006/content-types"
 _CUSTOM_NS = "http://schemas.openxmlformats.org/officeDocument/2006/custom-properties"
@@ -61,7 +58,7 @@ def _local(tag) -> str:
 # Detection helpers
 # ------------------------------------------------------------
 
-def _core_property_findings(cp) -> List[Finding]:
+def _core_property_findings(cp) -> list[Finding]:
     findings = []
     for attr, label in _CORE_ATTRS:
         val = getattr(cp, attr, None)
@@ -79,12 +76,12 @@ def _core_property_findings(cp) -> List[Finding]:
     return findings
 
 
-def _custom_property_names(xml_bytes: bytes) -> List[str]:
+def _custom_property_names(xml_bytes: bytes) -> list[str]:
     root = etree.fromstring(xml_bytes)
     return [p.get("name", "") for p in root if _local(p.tag) == "property"]
 
 
-def _package_property_findings(path: str) -> List[Finding]:
+def _package_property_findings(path: str) -> list[Finding]:
     """docProps/app.xml (Company/Manager/HyperlinkBase) and docProps/custom.xml."""
     findings = []
     try:
@@ -127,14 +124,14 @@ def _package_property_findings(path: str) -> List[Finding]:
 # Format-specific detection
 # ------------------------------------------------------------
 
-def check_metadata_pptx(doc) -> List[Finding]:
+def check_metadata_pptx(doc) -> list[Finding]:
     # Hidden slides are reported by internal_content (avoid duplicate HIGH).
     findings = _core_property_findings(doc.raw.core_properties)
     findings.extend(_package_property_findings(doc.path))
     return findings
 
 
-def check_metadata_docx(doc) -> List[Finding]:
+def check_metadata_docx(doc) -> list[Finding]:
     findings = _core_property_findings(doc.raw.core_properties)
     findings.extend(_package_property_findings(doc.path))
 
@@ -172,8 +169,8 @@ def check_metadata_docx(doc) -> List[Finding]:
     return findings
 
 
-def check_metadata_pdf(doc) -> List[Finding]:
-    findings = []
+def check_metadata_pdf(doc) -> list[Finding]:
+    findings: list[Finding] = []
     try:
         import pdfplumber
         with pdfplumber.open(doc.path) as pdf:
@@ -199,7 +196,7 @@ def check_metadata_pdf(doc) -> List[Finding]:
     return findings
 
 
-def check_metadata(doc) -> List[Finding]:
+def check_metadata(doc) -> list[Finding]:
     if doc.ext == ".pptx":
         return check_metadata_pptx(doc)
     if doc.ext == ".docx":
@@ -224,7 +221,7 @@ def _clear_core_properties(obj):
             pass
 
 
-def sanitize_pptx(src_path: str, dst_path: str) -> List[str]:
+def sanitize_pptx(src_path: str, dst_path: str) -> list[str]:
     """Returns a list of actions performed."""
     from pptx import Presentation
     shutil.copyfile(src_path, dst_path)
@@ -237,7 +234,7 @@ def sanitize_pptx(src_path: str, dst_path: str) -> List[str]:
     return actions
 
 
-def sanitize_docx(src_path: str, dst_path: str) -> List[str]:
+def sanitize_docx(src_path: str, dst_path: str) -> list[str]:
     from docx import Document as DocxDocument
     shutil.copyfile(src_path, dst_path)
     d = DocxDocument(dst_path)
@@ -335,7 +332,7 @@ def _rels_source_dir(rels_name: str) -> str:
     return posixpath.dirname(posixpath.dirname(rels_name))
 
 
-def _drop_relationships(xml_bytes: bytes, rels_name: str, removed: Set[str]):
+def _drop_relationships(xml_bytes: bytes, rels_name: str, removed: set[str]):
     root = etree.fromstring(xml_bytes)
     base = _rels_source_dir(rels_name)
     n = 0
@@ -350,7 +347,7 @@ def _drop_relationships(xml_bytes: bytes, rels_name: str, removed: Set[str]):
     return _to_xml_bytes(root), n
 
 
-def _drop_content_type_overrides(xml_bytes: bytes, removed: Set[str]):
+def _drop_content_type_overrides(xml_bytes: bytes, removed: set[str]):
     root = etree.fromstring(xml_bytes)
     n = 0
     for el in list(root):
@@ -360,7 +357,7 @@ def _drop_content_type_overrides(xml_bytes: bytes, removed: Set[str]):
     return _to_xml_bytes(root), n
 
 
-def _sanitize_openxml_zip(path: str, is_pptx: bool) -> List[str]:
+def _sanitize_openxml_zip(path: str, is_pptx: bool) -> list[str]:
     """Rewrite the package:
     - clear docProps/app.xml Company/Manager/HyperlinkBase, reset TotalTime/Revision
     - strip docProps/custom.xml properties except MSIP_Label_* (sensitivity label)
@@ -428,7 +425,7 @@ def _sanitize_openxml_zip(path: str, is_pptx: bool) -> List[str]:
     return actions
 
 
-def sanitize_pdf(src_path: str, dst_path: str) -> List[str]:
+def sanitize_pdf(src_path: str, dst_path: str) -> list[str]:
     """Strip /Info dictionary and /Metadata stream from PDF trailer."""
     try:
         import pypdf
@@ -456,7 +453,7 @@ _SANITIZABLE_PREFIXES = ("core-", "app-", "custom-properties", "docx-comments",
                          "docx-tracked-changes", "docx-comment", "pptx-comment", "pdf-")
 
 
-def verify_sanitized(path: str) -> List[str]:
+def verify_sanitized(path: str) -> list[str]:
     """Re-open the sanitized file and re-run detection.
 
     Raises RuntimeError if the file cannot be opened (corrupted package).
@@ -473,7 +470,7 @@ def verify_sanitized(path: str) -> List[str]:
             if f.category.startswith(_SANITIZABLE_PREFIXES)]
 
 
-def sanitize(src_path: str, dst_path: str, ext: str) -> List[str]:
+def sanitize(src_path: str, dst_path: str, ext: str) -> list[str]:
     if ext == ".pptx":
         actions = sanitize_pptx(src_path, dst_path)
     elif ext == ".docx":

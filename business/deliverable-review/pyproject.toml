@@ -1,0 +1,46 @@
+# ツール設定のみ（依存の正本は requirements.txt。Docker / CI は requirements.txt を使う）
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--tb=short"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["output"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "B",    # flake8-bugbear
+    "C4",   # flake8-comprehensions
+    "UP",   # pyupgrade
+    "SIM",  # flake8-simplify
+    "PIE",  # flake8-pie
+    "PERF", # perflint
+    "RUF",  # ruff-specific
+]
+ignore = [
+    "E501",  # line too long
+    "B008",
+    "B904",
+    "PERF401",  # 明示的な for+append の方が読みやすい箇所が多い
+    "SIM105",   # try/except/pass を明示的に残す
+    "RUF001", "RUF002", "RUF003",  # 日本語の全角文字を許可
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B011", "F401", "F841"]
+"scripts/*" = ["E402"]
+"webui/*" = ["E402"]
+
+[tool.mypy]
+python_version = "3.12"
+check_untyped_defs = true
+ignore_missing_imports = true
+warn_redundant_casts = true
+warn_no_return = true
+exclude = ["^tests/"]

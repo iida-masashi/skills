@@ -4,8 +4,6 @@ PDF is not supported for marking (report-only per user request).
 """
 import shutil
 from collections import defaultdict
-from typing import List
-
 
 SEVERITY_COLOR = {
     "HIGH":   (0xE6, 0x00, 0x23),   # red
@@ -25,10 +23,10 @@ def _worst_severity(findings):
 # PPTX marker
 # ------------------------------------------------------------
 
-def mark_pptx(src_path: str, dst_path: str, findings: List) -> None:
+def mark_pptx(src_path: str, dst_path: str, findings: list) -> None:
     from pptx import Presentation
-    from pptx.util import Inches, Pt, Emu
     from pptx.dml.color import RGBColor
+    from pptx.util import Emu, Inches, Pt
 
     shutil.copyfile(src_path, dst_path)
     prs = Presentation(dst_path)
@@ -91,9 +89,9 @@ def mark_pptx(src_path: str, dst_path: str, findings: List) -> None:
 # DOCX marker
 # ------------------------------------------------------------
 
-def mark_docx(src_path: str, dst_path: str, findings: List) -> None:
+def mark_docx(src_path: str, dst_path: str, findings: list) -> None:
     from docx import Document as DocxDocument
-    from docx.shared import RGBColor, Pt
+    from docx.shared import Pt, RGBColor
 
     shutil.copyfile(src_path, dst_path)
     d = DocxDocument(dst_path)

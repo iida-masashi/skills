@@ -4,11 +4,9 @@ suggesting the content was never meant to be shared.
 """
 import re
 import zipfile
-from typing import List
 from xml.etree import ElementTree as ET
 
-from checkers import Finding, SEVERITY_HIGH, SEVERITY_MEDIUM, SEVERITY_LOW, SEVERITY_INFO
-
+from checkers import SEVERITY_HIGH, SEVERITY_INFO, SEVERITY_MEDIUM, Finding
 
 # Words that clearly mean "don't show this to client" → HIGH
 _DANGER_PATTERNS = [
@@ -37,15 +35,15 @@ _CAUTION_PATTERNS = [
 ]
 
 
-def _hits(patterns, text: str) -> List[str]:
+def _hits(patterns, text: str) -> list[str]:
     return [m.group(0) for p in patterns for m in p.finditer(text)]
 
 
-def _has_danger(text: str) -> List[str]:
+def _has_danger(text: str) -> list[str]:
     return _hits(_DANGER_PATTERNS, text)
 
 
-def _has_caution(text: str) -> List[str]:
+def _has_caution(text: str) -> list[str]:
     return _hits(_CAUTION_PATTERNS, text)
 
 
@@ -64,7 +62,7 @@ def _grade(text: str, base: str):
 # PPTX: speaker notes, hidden slides, comments
 # ------------------------------------------------------------
 
-def _pptx_speaker_notes(doc) -> List[Finding]:
+def _pptx_speaker_notes(doc) -> list[Finding]:
     findings = []
     for slide_idx, slide in enumerate(doc.raw.slides, start=1):
         if not slide.has_notes_slide:
@@ -88,7 +86,7 @@ def _pptx_speaker_notes(doc) -> List[Finding]:
     return findings
 
 
-def _pptx_hidden_slides(doc) -> List[Finding]:
+def _pptx_hidden_slides(doc) -> list[Finding]:
     findings = []
     for slide_idx, slide in enumerate(doc.raw.slides, start=1):
         try:
@@ -135,7 +133,7 @@ def _pptx_comment_authors(path: str) -> dict:
     return authors
 
 
-def _pptx_comments(doc) -> List[Finding]:
+def _pptx_comments(doc) -> list[Finding]:
     """Legacy (ppt/comments/commentN.xml) and modern (modernComment_*.xml)
     comments, mapped to slides via each slide's relationships — the N in
     commentN.xml is NOT the slide number."""
@@ -175,8 +173,8 @@ def _pptx_comments(doc) -> List[Finding]:
 # DOCX: comments, tracked changes presence
 # ------------------------------------------------------------
 
-def _docx_comments(doc) -> List[Finding]:
-    findings = []
+def _docx_comments(doc) -> list[Finding]:
+    findings: list[Finding] = []
     ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
     try:
         with zipfile.ZipFile(doc.path) as z:
@@ -214,7 +212,7 @@ def _docx_comments(doc) -> List[Finding]:
 # Entry
 # ------------------------------------------------------------
 
-def run_internal_content(doc) -> List[Finding]:
+def run_internal_content(doc) -> list[Finding]:
     findings = []
     if doc.ext == ".pptx":
         findings.extend(_pptx_speaker_notes(doc))
