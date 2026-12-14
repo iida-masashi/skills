@@ -19,9 +19,9 @@ Claude Code と Gemini CLI の両方から共有して使う、自作エージ�
 
 | スキル | 使う場面 | 前提条件 |
 |---|---|---|
-| [`convmd`](./vault/convmd/) | Web記事（Zenn/Qiita/note/X/Wikipedia/GitHub/Reddit/はてな/Substack/Medium等）・EDINET有価証券報告書・動画/音声・ローカルOffice/PDFファイルをObsidian向けMarkdownに変換・取り込みたいとき | [convMD CLI](https://github.com/iida-masashi/convMD)（`<convmd-repo>`、uv管理、本体リポジトリ直下にも`SKILL.md`同梱）。機能別に`GEMINI_API_KEY`（OCR/自動リンク）、`XAI_API_KEY`（X/Twitter）、`EDINET_API_KEY`（EDINET API v2）、`uv sync --extra whisper`+FFmpeg（音声文字起こし）、pandoc（epub/pdf/docx変換） |
+| [`convmd`](./vault/convmd/) | Web記事（Zenn/Qiita/note/X/Wikipedia/GitHub/Reddit/はてな/Substack/Medium等）・EDINET有価証券報告書・動画/音声・ローカルOffice/PDFファイルをObsidian向けMarkdownに変換・取り込みたいとき。取得失敗時のParallel MCP `web_fetch` 自動フォールバック、失敗分類、エビデンスの命名・主題フォルダ集約も扱う | [convMD CLI](https://github.com/iida-masashi/convMD)（`<convmd-repo>`、uv管理、本体リポジトリ直下にも`SKILL.md`同梱）。機能別に`GEMINI_API_KEY`（OCR/自動リンク）、`XAI_API_KEY`（X/Twitter）、`EDINET_API_KEY`（EDINET API v2）、`uv sync --extra whisper`+FFmpeg（音声文字起こし）、pandoc（epub/pdf/docx変換） |
 | [`vault-publish`](./vault/vault-publish/) | 阿波説(awa)・宗教研究(religion)・業務ソリューション調査(solution)・CPG統合ナレッジ(cpg) の各Vaultを、Quartz経由で公開（sync→build検証→commit→push）したいとき。公開先は GitHub Pages、cpg は GitHub Actions 経由の Cloudflare Pages。`--sync-only`でcommit/pushせずローカル同期・ビルド確認・プレビューだけも可（旧`vault-sync`スキルはこれに統合され廃止済み） | Vault側の同期スクリプト、Node.js/npx（`quartz build`）、対象Quartzリポジトリ、`gh` CLI（任意） |
-| [`mermaid-hygiene`](./vault/mermaid-hygiene/) | Vault/Quartz の Mermaid 図の構文エラー（Mermaid 11 のレキサー制約、subgraph ID の記号、`%%` コメント等）と、暗い背景色のノードの文字色コントラストを検査したいとき | Python（`scripts/validate_mermaid.py` にファイルまたはフォルダを渡す） |
+| [`mermaid-hygiene`](./vault/mermaid-hygiene/) | Vault/Quartz の Mermaid 図の構文エラー（Mermaid 11 のレキサー制約、subgraph ID の記号、`%%` コメント等）と、暗い背景色のノードの文字色コントラストを検査・自動修正（`--fix`）したいとき | Python（`scripts/validate_mermaid.py` にファイルまたはフォルダを渡す） |
 | [`vault-api`](./vault/vault-api/) | Obsidian Local REST API経由でVaultを直接操作（全文検索・読み取り・一覧・追記・見出し挿入・リネーム・削除）、または孤立ノート/薄ノート検出等のメンテナンスをしたいとき | Obsidian本体起動中＋Local REST APIプラグイン、PowerShell 7（`pwsh`、UTF-8対応）、`_secrets/obsidian.json`にAPIキー設定（孤立ノート/薄ノート検出等のメンテナンスツールはAPI不要、対象Vaultパスの指定が必要） |
 | [`essay-note-template`](./vault/essay-note-template/) | 神格論・氏族論・伝承等の論考型ノートを新規作成・整備したいとき（shrine-note-templateの論考版） | 特になし。検証に`vault-verify-notes.ps1`（任意） |
 | [`religion-research`](./vault/religion-research/) | 宗教（天理教・その分派異端運動等）・食文化（郷土料理・儀礼食）・音楽（民族音楽・伝承歌謡）・土着の民族文化（親族制度・通過儀礼）を文化人類学的に調査し、宗教研究Vault（`religion-garden`）に構造化ノートを構築・維持したいとき | 特になし（指示書のみ、スクリプトは持たない）。領域別の詳細は`references/`配下（religion/food/music/ethnic-culture） |
@@ -42,7 +42,7 @@ Claude Code と Gemini CLI の両方から共有して使う、自作エージ�
 
 | スキル | 使う場面 | 前提条件 |
 |---|---|---|
-| [`consultant-toolkit`](./business/consultant-toolkit/) | コンサル向け財務データ取得・SCM/財務ダッシュボード生成、企業分析レポート、ERP PMO自動化を行いたいとき | `pip install -e .`でパッケージインストール、yfinance、Prophet、streamlit。事前に`references/scripts_usage.md`を読む |
+| [`consultant-toolkit`](./business/consultant-toolkit/) | コンサル向け財務データ取得・SCM/財務ダッシュボード生成、企業分析レポート、ERP PMO自動化を行いたいとき | Python 3.12+、`uv sync`で依存をインストール（yfinance、Prophet、streamlit等）。事前に`references/scripts_usage.md`を読む |
 | [`deliverable-review`](./business/deliverable-review/) | クライアント提出前のPowerPoint/Word/PDFを自己点検（情報漏洩・AI生成痕跡・数値整合性・コンサルスタイル・戦略の質）し、メタデータを消したサニタイズ版を作りたいとき。Claude Code からは CLI＋Claude 自身の定性レビュー、ブラウザからは Cloud Run の Web UI（Gemini 3.8 Flash 定性レビュー既定ON） | Python 3.14（`python-pptx`/`python-docx`/`pdfplumber`/`pypdf`/`lxml`等をrequirements.txtからインストール）。Web UI の Gemini 定性レビュー利用時のみ`GOOGLE_API_KEY` |
 | [`convmd-triage`](./business/convmd-triage/) | フォルダ内のOffice・Visio・PDFをconvMDでMD化する前に、MD化すべきファイルかを判定し、承認後に変換・絞り込み・対応表作成まで行う | `uv` と convMD |
 | [`report-asis-requirements`](./business/report-asis-requirements/) | レポート・帳票・ダッシュボード・画面などの成果物の現状(As-Is)要件を、画面録画・定義書・データファイルなどから整理し1本のMarkdownにまとめる | なし |
@@ -56,7 +56,7 @@ Claude Code と Gemini CLI の両方から共有して使う、自作エージ�
 |---|---|---|
 | [`python-safe-coding`](./dev/python-safe-coding/) | Pythonコードを安全にリファクタリングし、厳格な型チェック・統一品質ゲート（`psc`）を通したいとき | `psc` CLI、Ruff、MyPy、pytest+coverage、uv、Bandit。Polars必須（pandas禁止方針） |
 | [`context-compression-skill`](./dev/context-compression-skill/) | ビルド・テスト・巨大ファイル・表データ・広域検索・Web調査など大量出力をコンテキストに入れる前に圧縮したいとき（中核ルールはグローバル CLAUDE.md / GEMINI.md に常駐、本スキルは詳細版。Claude Code では `hook-guard.ps1` の PreToolUse ガードと連携） | なし |
-| [`web-search`](./dev/web-search/) | Web検索・URL取得を行いたいとき（標準でGemini API優先、失敗時はClaudeネイティブのWebSearch/WebFetchにフォールバック） | `<gemini-scripts-dir>`に`gemini_websearch.py`/`gemini_webfetch.py`と`.env`、`convMD` uvプロジェクトが別途必要 |
+| [`web-search`](./dev/web-search/) | Web検索・URL取得で事実を確定したいとき（出典ページをClaudeのWebFetchで直接読むのが基本。ClaudeのWebSearchで候補が出ないニッチな日本語情報だけ`gemini_websearch.py`で候補出し、convMDで取得できない一次資料はParallel MCPで回収。`gemini_parallel.py`は使わない） | 基本は不要。候補出しには`<gemini-scripts-dir>`の`gemini_websearch.py`と`.env`、Parallel MCP（`https://mcp.parallel.ai/mcp`、キー不要。組織ポリシーで追加できない場合あり）、保存には`convMD` uvプロジェクト |
 | [`md-index-mcp`](./dev/md-index-mcp/) | 大量のMarkdown（Vault・資料フォルダ）をSQLite全文索引にし、読み取り専用のMCPサーバーで「探す→構成を見る→必要な節だけ読む」を行ってコンテキストを節約したいとき | Python 3.10+、`uv`（SQLite 3.43+） |
 | [`gcp-docker-deploy`](./dev/gcp-docker-deploy/) | Dockerizedアプリ（Streamlit/FastAPI/Node.js等）をGitHub Actions経由でGoogle Cloud（Cloud RunまたはVM）にデプロイしたいとき、Cloud Run/VMの選定に迷うとき、WIF/サービスアカウント鍵のどちらで認証するか決めたいとき | `gcloud`/`gh` CLI、Artifact Registry、Workload Identity Federation設定（またはサービスアカウントJSON鍵）。手順のみでスクリプトは持たない |
 | [`azure-docker-deploy`](./dev/azure-docker-deploy/) | リポジトリをAzure DevOps Reposに登録し、Azure Container Registry (ACR) でDockerイメージをビルドしてAzure Container Apps (ACA) に自動デプロイするCI/CD（Azure Pipelines + ユーザー割り当てマネージドIDによるWorkload Identity Federation）を構築したいとき | `az` CLI（`azure-devops`拡張）、WAM有効化（`enable_broker_on_windows=true`）、Azureサブスクリプション（`CP-Knowledge`等）。手順とYAML/JSONテンプレート一式 |
