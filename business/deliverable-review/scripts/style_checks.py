@@ -2,11 +2,8 @@
 expressions, honorific/plain mixing, date-format mixing.
 """
 import re
-from collections import defaultdict
-from typing import List, Dict
 
-from checkers import Finding, SEVERITY_HIGH, SEVERITY_MEDIUM, SEVERITY_LOW, SEVERITY_INFO
-
+from checkers import SEVERITY_INFO, SEVERITY_LOW, SEVERITY_MEDIUM, Finding
 
 # ============================================================
 # 1. Title as message (not体言止め)
@@ -43,10 +40,7 @@ _MESSAGE_ENDING_PATTERNS = [
 
 def _is_excluded_title(title: str) -> bool:
     t = title.strip()
-    for kw in _EXCLUDED_TITLE_KEYWORDS:
-        if kw in t:
-            return True
-    return False
+    return any(kw in t for kw in _EXCLUDED_TITLE_KEYWORDS)
 
 
 def _looks_like_message(title: str) -> bool:
@@ -56,14 +50,11 @@ def _looks_like_message(title: str) -> bool:
     # short labels like "Chapter 1", "1.", "第1章" are structural
     if re.match(r"^(?:第\s*\d+|Chapter\s*\d+|\d+[.．、]|Section\s*\d+)", t, re.IGNORECASE):
         return True
-    for p in _MESSAGE_ENDING_PATTERNS:
-        if p.search(t):
-            return True
-    return False
+    return any(p.search(t) for p in _MESSAGE_ENDING_PATTERNS)
 
 
-def check_title_messaging_pptx(doc) -> List[Finding]:
-    findings = []
+def check_title_messaging_pptx(doc) -> list[Finding]:
+    findings: list[Finding] = []
     if doc.ext != ".pptx":
         return findings
 
@@ -132,11 +123,10 @@ def _has_half_alpha(text: str) -> int:
     return len(re.findall(r"[A-Za-z]", text))
 
 
-def check_term_inconsistency(doc) -> List[Finding]:
+def check_term_inconsistency(doc) -> list[Finding]:
     findings = []
     all_text = "\n".join(doc.location_text.values())
     # Where each variant first appears
-    variant_locations: Dict[str, Dict[str, int]] = {}
 
     for group_name, variants in _TERM_GROUPS:
         found_variants = {}
@@ -146,7 +136,7 @@ def check_term_inconsistency(doc) -> List[Finding]:
                 if re.search(v, text):
                     # Use a representative match string for display
                     m = re.search(v, text)
-                    found_variants[v] = (loc_idx, m.group(0))
+                    found_variants[v] = (loc_idx, m.group(0) if m else v)
                     break
         if len(found_variants) >= 2:
             parts = [f"`{m[1]}`(@{doc.location_flags.get(m[0], {}).get('label', m[0])})"
@@ -219,7 +209,7 @@ _VAGUE_PATTERNS = [
 ]
 
 
-def check_prohibited_expressions(doc) -> List[Finding]:
+def check_prohibited_expressions(doc) -> list[Finding]:
     findings = []
     # Keihyo-ho (景表法) risks: flag each occurrence as MEDIUM
     for u in doc.units:
@@ -265,7 +255,7 @@ _KEITAI_RE = re.compile(r"(?:です|ます|ました|ません|でしょう|で�
 _JYOUTAI_RE = re.compile(r"(?:だ|である|でない|だった|であった|ではない|ではなかった)(?:[。！？、]|$)")
 
 
-def check_honorific_mixing(doc) -> List[Finding]:
+def check_honorific_mixing(doc) -> list[Finding]:
     findings = []
     for loc_idx, text in doc.location_text.items():
         keitai = len(_KEITAI_RE.findall(text))
@@ -298,7 +288,7 @@ _DATE_FMT_PATTERNS = [
 ]
 
 
-def check_date_format_mixing(doc) -> List[Finding]:
+def check_date_format_mixing(doc) -> list[Finding]:
     all_text = "\n".join(doc.location_text.values())
     present = {}
     for name, p in _DATE_FMT_PATTERNS:
@@ -329,7 +319,7 @@ def check_date_format_mixing(doc) -> List[Finding]:
 # Entry
 # ============================================================
 
-def run_style_checks(doc) -> List[Finding]:
+def run_style_checks(doc) -> list[Finding]:
     findings = []
     findings.extend(check_title_messaging_pptx(doc))
     findings.extend(check_term_inconsistency(doc))

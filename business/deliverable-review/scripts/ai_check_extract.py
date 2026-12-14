@@ -7,17 +7,16 @@ reviewing agent can read and reason over.
 """
 import json
 import re
-from typing import Dict, Any, List
 from pathlib import Path
+from typing import Any
 
-import extractors
 from extractors import iter_shapes_recursive
 
 
 def _classify_slide_role(title: str, body: str) -> str:
     """Rough heuristic role classification."""
-    t = (title or "").lower()
-    b = (body or "")[:200]
+    (title or "").lower()
+    (body or "")[:200]
     if any(k in title for k in ("目次", "アジェンダ", "Agenda", "Contents")):
         return "agenda"
     if any(k in title for k in ("会社概要", "Company", "企業概要")):
@@ -45,7 +44,7 @@ def _classify_slide_role(title: str, body: str) -> str:
     return "content"
 
 
-def extract_structure_pptx(path: str) -> Dict[str, Any]:
+def extract_structure_pptx(path: str) -> dict[str, Any]:
     from pptx import Presentation
     prs = Presentation(path)
     slides_json = []
@@ -59,9 +58,9 @@ def extract_structure_pptx(path: str) -> Dict[str, Any]:
         except Exception:
             pass
 
-        body_paragraphs: List[str] = []
-        bullets: List[str] = []
-        tables: List[List[List[str]]] = []
+        body_paragraphs: list[str] = []
+        bullets: list[str] = []
+        tables: list[list[list[str]]] = []
         has_image = False
         has_chart = False
         has_table = False
@@ -133,7 +132,7 @@ def extract_structure_pptx(path: str) -> Dict[str, Any]:
     }
 
 
-def extract_structure_docx(path: str) -> Dict[str, Any]:
+def extract_structure_docx(path: str) -> dict[str, Any]:
     from docx import Document as DocxDocument
     d = DocxDocument(path)
     paragraphs = []
@@ -142,12 +141,12 @@ def extract_structure_docx(path: str) -> Dict[str, Any]:
         if not t:
             continue
         style = (p.style.name or "") if p.style else ""
-        is_heading = style.startswith("Heading") or style.startswith("見出し")
+        is_heading = style.startswith(("Heading", "見出し"))
         paragraphs.append({
             "text": t,
             "style": style,
             "is_heading": is_heading,
-            "level": int(re.search(r"\d+", style).group(0)) if is_heading and re.search(r"\d+", style) else 0,
+            "level": int(lvl.group(0)) if is_heading and (lvl := re.search(r"\d+", style)) else 0,
         })
     tables = []
     for tbl in d.tables:
@@ -161,7 +160,7 @@ def extract_structure_docx(path: str) -> Dict[str, Any]:
     }
 
 
-def extract_structure_pdf(path: str) -> Dict[str, Any]:
+def extract_structure_pdf(path: str) -> dict[str, Any]:
     import pdfplumber
     pages = []
     with pdfplumber.open(path) as pdf:
@@ -185,7 +184,7 @@ def extract_structure_pdf(path: str) -> Dict[str, Any]:
     }
 
 
-def extract_structure(path: str) -> Dict[str, Any]:
+def extract_structure(path: str) -> dict[str, Any]:
     lower = path.lower()
     if lower.endswith(".pptx"):
         return extract_structure_pptx(path)

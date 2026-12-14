@@ -49,18 +49,18 @@
 ## ローカル実行
 
 ### 依存パッケージ
-Python 3.14 で動作確認済み。`requirements.txt` の構成は以下のとおり（2026-10 時点の最新版）：
+Python 3.14 で動作確認済み。`requirements.txt` の構成は以下のとおり（下限バージョン。`requirements.txt` が正本）：
 
 | パッケージ | バージョン | 用途 |
 |---|---|---|
 | `python-pptx` | `>=1.0.2` | `.pptx` テキスト・表・チャート・ノート・コメント抽出、マーキング、サニタイズ |
 | `python-docx` | `>=1.2.0` | `.docx` テキスト・見出し・表抽出、マーキング、サニタイズ |
-| `pdfplumber` | `>=0.11.10` | `.pdf` テキスト・表・リンク注釈抽出、メタデータ読取 |
+| `pdfplumber` | `>=0.11.11` | `.pdf` テキスト・表・リンク注釈抽出、メタデータ読取 |
 | `requests` | `>=2.34.2` | URL死活チェック（HEAD / GET リクエスト） |
-| `pypdf` | `>=6.21.0` | `.pdf` サニタイズ（`/Info`・`/Metadata` 削除） |
-| `lxml` | `>=6.1.3` | OOXML（`app.xml` / `custom.xml` / コメント / 変更履歴）のXML解析・サニタイズ |
-| `streamlit` | `>=1.66.0` | Web UI (`webui/app.py`) |
-| `google-genai` | `>=2.31.0` | Gemini 3.8 Flash 定性レビュー (`scripts/llm_review.py`) |
+| `pypdf` | `>=7.2.0` | `.pdf` サニタイズ（`/Info`・`/Metadata` 削除） |
+| `lxml` | `>=6.2.1` | OOXML（`app.xml` / `custom.xml` / コメント / 変更履歴）のXML解析・サニタイズ |
+| `streamlit` | `>=1.67.0` | Web UI (`webui/app.py`) |
+| `google-genai` | `>=3.6.1` | Gemini 3.8 Flash 定性レビュー (`scripts/llm_review.py`) |
 | `python-dotenv` | `>=1.2.4` | `.env` ファイルからの API キー（`GOOGLE_API_KEY` / `GEMINI_API_KEY`）読込 |
 
 ### CLI
@@ -91,8 +91,10 @@ py -m streamlit run webui/app.py
 
 ### テスト
 ```bash
-py -m pip install -r requirements.txt pytest
+py -m pip install -r requirements.txt pytest ruff mypy types-requests
 py -m pytest tests/ -v
+py -m ruff check .
+py -m mypy scripts webui
 ```
 外部APIを叩かないスモークテスト（`tests/test_smoke.py`）および不具合の回帰テスト（`tests/test_regressions.py`）を実行します。
 
@@ -106,7 +108,7 @@ py -m pytest tests/ -v
 CI/CD ワークフローはリポジトリ直下の [`.github/workflows/deliverable-review-deploy.yml`](../.github/workflows/deliverable-review-deploy.yml) で定義されています。
 
 - **トリガー**:
-  - `main` ブランチへの push のうち `deliverable-review/**` または `.github/workflows/deliverable-review-deploy.yml` が変更されたとき
+  - `main` ブランチへの push のうち `business/deliverable-review/**` または `.github/workflows/deliverable-review-deploy.yml` が変更されたとき
   - 手動実行: GitHub Actions > **"Deploy deliverable-review to Cloud Run"** > **Run workflow**
 - **パイプライン**: `test`（`pytest -q tests`、外部API不要）➔ `build`（Dockerビルド・Artifact Registryへpush）➔ `deploy`（Cloud Runデプロイ）。テスト失敗時はビルド・デプロイを行わない。
 - **認証方式**: Workload Identity Federation（リポジトリ Secrets `GCP_WIF_PROVIDER` / `GCP_DEPLOYER_SA`）。サービスアカウントキー（`GCP_SA_KEY`）は使用しない。
@@ -170,7 +172,8 @@ deliverable-review/
 ├── Dockerfile                # Cloud Run コンテナ定義 (python:3.14-slim)
 ├── .dockerignore
 ├── .gitignore
-├── requirements.txt          # Python依存パッケージ定義
+├── requirements.txt          # Python依存パッケージ定義（Docker / CI が使用）
+├── pyproject.toml            # ruff / pytest / mypy 設定（依存定義は含まない）
 ├── scripts/                  # CLI・コアロジック
 │   ├── review.py             # CLIエントリポイント・Markdownレポート生成・パイプライン制御
 │   ├── extractors.py         # .pptx / .docx / .pdf テキスト・表・ハイパーリンク抽出

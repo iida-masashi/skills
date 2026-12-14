@@ -10,12 +10,9 @@ checkers.run_all(strategy=True) から CLI / Web UI 共通で呼ばれる。
 from __future__ import annotations
 
 import re
-from collections import Counter
-from typing import List
 
-from checkers import Finding, SEVERITY_MEDIUM, SEVERITY_LOW, SEVERITY_INFO
+from checkers import SEVERITY_INFO, SEVERITY_LOW, SEVERITY_MEDIUM, Finding
 from extractors import iter_shapes_recursive
-
 
 CHECKER = "strategy"
 
@@ -68,9 +65,9 @@ def _pptx_iter_slides(doc):
         yield idx, slide, title_text
 
 
-def check_title_length(doc) -> List[Finding]:
+def check_title_length(doc) -> list[Finding]:
     """タイトルが長すぎる（1スライド1メッセージ違反の兆候）。"""
-    out: List[Finding] = []
+    out: list[Finding] = []
     for idx, _slide, title in _pptx_iter_slides(doc):
         if not title:
             continue
@@ -88,9 +85,9 @@ def check_title_length(doc) -> List[Finding]:
     return out
 
 
-def check_title_multiple_sentences(doc) -> List[Finding]:
+def check_title_multiple_sentences(doc) -> list[Finding]:
     """タイトル内に句点「。」や複数文が混在（1スライド1メッセージ違反）。"""
-    out: List[Finding] = []
+    out: list[Finding] = []
     for idx, _slide, title in _pptx_iter_slides(doc):
         if not title:
             continue
@@ -110,9 +107,9 @@ def check_title_multiple_sentences(doc) -> List[Finding]:
     return out
 
 
-def check_vague_title(doc) -> List[Finding]:
+def check_vague_title(doc) -> list[Finding]:
     """曖昧・主語なしタイトルの検出（体言止めチェックとは別観点）。"""
-    out: List[Finding] = []
+    out: list[Finding] = []
     for idx, _slide, title in _pptx_iter_slides(doc):
         if not title:
             continue
@@ -132,11 +129,11 @@ def check_vague_title(doc) -> List[Finding]:
     return out
 
 
-def check_bullet_overload(doc) -> List[Finding]:
+def check_bullet_overload(doc) -> list[Finding]:
     """1スライド内のバレット/段落が多すぎる（Miller's Law: 7±2超過）。"""
     if doc.ext != ".pptx" or doc.raw is None:
         return []
-    out: List[Finding] = []
+    out: list[Finding] = []
     for idx, slide, _title in _pptx_iter_slides(doc):
         bullet_count = 0
         try:
@@ -166,13 +163,13 @@ def check_bullet_overload(doc) -> List[Finding]:
     return out
 
 
-def check_conclusion_missing(doc) -> List[Finding]:
+def check_conclusion_missing(doc) -> list[Finding]:
     """ファイル全体に結論/提言スライドが1枚もない。"""
     if doc.ext not in (".pptx", ".docx", ".pdf"):
         return []
     has_conclusion = False
     # タイトル＋本文どちらでも判定
-    for idx, _slide, title in _pptx_iter_slides(doc):
+    for _idx, _slide, title in _pptx_iter_slides(doc):
         if title and CONCLUSION_WORDS.search(title):
             has_conclusion = True
             break
@@ -182,23 +179,22 @@ def check_conclusion_missing(doc) -> List[Finding]:
             if CONCLUSION_WORDS.search(text or ""):
                 has_conclusion = True
                 break
-    if not has_conclusion and doc.location_flags:
-        # 十分な規模（3ページ以上）のときだけ指摘
-        if len(doc.location_flags) >= 3:
-            return [Finding(
-                checker=CHECKER,
-                severity=SEVERITY_MEDIUM,
-                category="strategy/missing-conclusion",
-                location_label="(全体)",
-                location_index=0,
-                evidence="",
-                note="結論/提言/まとめ/Next Steps を示すスライドが見当たらない。戦略提案には必須。",
-                source_handle=None,
-            )]
+    # 十分な規模（3ページ以上）のときだけ指摘
+    if not has_conclusion and len(doc.location_flags) >= 3:
+        return [Finding(
+            checker=CHECKER,
+            severity=SEVERITY_MEDIUM,
+            category="strategy/missing-conclusion",
+            location_label="(全体)",
+            location_index=0,
+            evidence="",
+            note="結論/提言/まとめ/Next Steps を示すスライドが見当たらない。戦略提案には必須。",
+            source_handle=None,
+        )]
     return []
 
 
-def check_agenda_vs_sections(doc) -> List[Finding]:
+def check_agenda_vs_sections(doc) -> list[Finding]:
     """アジェンダ記載項目とセクション構成の不一致（PPTX限定、簡易）。"""
     if doc.ext != ".pptx" or doc.raw is None:
         return []
@@ -264,7 +260,7 @@ def check_agenda_vs_sections(doc) -> List[Finding]:
     return []
 
 
-def check_deck_too_sparse(doc) -> List[Finding]:
+def check_deck_too_sparse(doc) -> list[Finding]:
     """スライドが1枚しかない等、資料として成立しているか簡易チェック。"""
     if doc.ext != ".pptx":
         return []
@@ -343,11 +339,11 @@ def _extract_all_text_pptx(slide) -> str:
     return "\n".join(buf)
 
 
-def check_katakana_overload(doc) -> List[Finding]:
+def check_katakana_overload(doc) -> list[Finding]:
     """カタカナ多用スライドの検出。"""
     if doc.ext != ".pptx":
         return []
-    out: List[Finding] = []
+    out: list[Finding] = []
     for idx, slide, _title in _pptx_iter_slides(doc):
         text = _extract_all_text_pptx(slide)
         if len(text) < KATAKANA_MIN_CHARS:
@@ -374,11 +370,11 @@ def check_katakana_overload(doc) -> List[Finding]:
     return out
 
 
-def check_assumptions_missing(doc) -> List[Finding]:
+def check_assumptions_missing(doc) -> list[Finding]:
     """予測・試算を含むスライドで前提条件の明示がない。"""
     if doc.ext != ".pptx":
         return []
-    out: List[Finding] = []
+    out: list[Finding] = []
     for idx, slide, title in _pptx_iter_slides(doc):
         text = (title or "") + "\n" + _extract_all_text_pptx(slide)
         if not FORECAST_WORDS.search(text):
@@ -405,7 +401,7 @@ def check_assumptions_missing(doc) -> List[Finding]:
     return out
 
 
-def check_executive_summary_missing(doc) -> List[Finding]:
+def check_executive_summary_missing(doc) -> list[Finding]:
     """エグゼクティブサマリーが冒頭にない（PPTXで5枚以上の資料限定）。"""
     if doc.ext != ".pptx":
         return []
@@ -439,9 +435,9 @@ def check_executive_summary_missing(doc) -> List[Finding]:
     return []
 
 
-def run_strategy_checks(doc) -> List[Finding]:
+def run_strategy_checks(doc) -> list[Finding]:
     """全ての戦略品質チェックを実行。"""
-    findings: List[Finding] = []
+    findings: list[Finding] = []
     findings.extend(check_title_length(doc))
     findings.extend(check_title_multiple_sentences(doc))
     findings.extend(check_vague_title(doc))

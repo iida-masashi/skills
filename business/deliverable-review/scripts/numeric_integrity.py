@@ -8,12 +8,9 @@ Detects:
 """
 import re
 import unicodedata
-from dataclasses import dataclass
-from typing import List, Optional, Any
 
-from checkers import Finding, SEVERITY_HIGH, SEVERITY_MEDIUM, SEVERITY_LOW, SEVERITY_INFO
+from checkers import SEVERITY_HIGH, SEVERITY_INFO, SEVERITY_MEDIUM, Finding
 from extractors import iter_shapes_recursive
-
 
 # ------------------------------------------------------------
 # Helpers
@@ -46,7 +43,7 @@ def _is_subtotal_label(s: str) -> bool:
     return bool(_SUBTOTAL_LABEL_RE.match(_norm_label(s)))
 
 
-def _to_float(s: str) -> Optional[float]:
+def _to_float(s: str) -> float | None:
     try:
         return float(s.replace(",", "").replace("，", ""))
     except ValueError:
@@ -71,7 +68,7 @@ _CURRENCY_UNITS = {"兆円", "億円", "百万円", "万円", "千円", "円"}
 _PERCENT_PP_UNITS = {"%", "％", "pp", "ポイント"}
 
 
-def check_unit_mixing(doc) -> List[Finding]:
+def check_unit_mixing(doc) -> list[Finding]:
     findings = []
     for loc_idx, flags in doc.location_flags.items():
         text = doc.location_text.get(loc_idx, "")
@@ -113,8 +110,8 @@ def check_unit_mixing(doc) -> List[Finding]:
 # Native chart checks (pptx only)
 # ------------------------------------------------------------
 
-def check_native_charts_pptx(doc) -> List[Finding]:
-    findings = []
+def check_native_charts_pptx(doc) -> list[Finding]:
+    findings: list[Finding] = []
     if doc.ext != ".pptx":
         return findings
 
@@ -163,19 +160,22 @@ def check_native_charts_pptx(doc) -> List[Finding]:
                     continue
                 total = sum(vals)
                 # Heuristic: if values look like percentages (all between 0 and 100 and sum ~100)
-                if all(0 <= v <= 100 for v in vals):
-                    # Only flag if sum meaningfully off from 100
-                    if abs(total - 100) > 1.0 and abs(total - 1.0) > 0.01:
-                        # sum could also be 1.0 (fractional). Accept either 100±1 or 1±0.01
-                        findings.append(Finding(
-                            checker="numeric-integrity",
-                            severity=SEVERITY_HIGH,
-                            category="pie-sum-not-100",
-                            location_label=label,
-                            location_index=slide_idx,
-                            evidence=f"sum={total:.2f}, values={[round(v, 2) for v in vals]}",
-                            note="円グラフの各要素の合計が100%になっていません。",
-                        ))
+                # Only flag if sum meaningfully off from 100
+                # (sum could also be 1.0 (fractional). Accept either 100±1 or 1±0.01)
+                if (
+                    all(0 <= v <= 100 for v in vals)
+                    and abs(total - 100) > 1.0
+                    and abs(total - 1.0) > 0.01
+                ):
+                    findings.append(Finding(
+                        checker="numeric-integrity",
+                        severity=SEVERITY_HIGH,
+                        category="pie-sum-not-100",
+                        location_label=label,
+                        location_index=slide_idx,
+                        evidence=f"sum={total:.2f}, values={[round(v, 2) for v in vals]}",
+                        note="円グラフの各要素の合計が100%になっていません。",
+                    ))
 
             # 100% stacked: each category should sum to 100 across series
             if chart_type in STACKED_100_TYPES and series_values:
@@ -208,7 +208,7 @@ def check_native_charts_pptx(doc) -> List[Finding]:
 _NUM_CELL_RE = re.compile(r"^(?P<neg>[-−▲△])?\s*(?P<paren>\()?\s*(?P<num>\d+(?:[.,]\d+)*)\s*(?P<close>\))?")
 
 
-def _parse_numeric_cell(s: str) -> Optional[float]:
+def _parse_numeric_cell(s: str) -> float | None:
     """Leading number of a cell. Handles ▲/△/−/- and (123) as negative,
     full-width digits (NFKC), trailing units."""
     s = unicodedata.normalize("NFKC", s or "").strip()
@@ -229,7 +229,7 @@ def _within_tolerance(computed: float, labeled: float) -> bool:
     return abs(computed - labeled) <= max(0.5, abs(labeled) * 0.005)
 
 
-def _check_table_totals(rows_raw, label: str, loc_idx: int, source: str) -> List[Finding]:
+def _check_table_totals(rows_raw, label: str, loc_idx: int, source: str) -> list[Finding]:
     """rows_raw: 2D list of raw cell strings. Row 0 is the header, column 0
     holds row labels — neither is ever summed (年度見出し「2023年」等の混入防止).
 
@@ -238,7 +238,7 @@ def _check_table_totals(rows_raw, label: str, loc_idx: int, source: str) -> List
     - 合計 column: equals the sum of the other value columns in the row,
       excluding ratio columns (構成比/%/YoY 等)
     """
-    findings = []
+    findings: list[Finding] = []
     if not rows_raw or len(rows_raw) < 2:
         return findings
 
@@ -259,8 +259,8 @@ def _check_table_totals(rows_raw, label: str, loc_idx: int, source: str) -> List
 
     # ---- total / subtotal rows (column direction) ----
     for c in range(1, ncols):
-        segment: List[float] = []      # data rows since last subtotal
-        subtotals: List[float] = []
+        segment: list[float] = []      # data rows since last subtotal
+        subtotals: list[float] = []
         for r in range(1, nrows):
             first = grid[r][0] or ""
             v = _parse_numeric_cell(grid[r][c])
@@ -305,8 +305,8 @@ def _check_table_totals(rows_raw, label: str, loc_idx: int, source: str) -> List
     return findings
 
 
-def check_tables_pptx(doc) -> List[Finding]:
-    findings = []
+def check_tables_pptx(doc) -> list[Finding]:
+    findings: list[Finding] = []
     if doc.ext != ".pptx":
         return findings
     for slide_idx, slide in enumerate(doc.raw.slides, start=1):
@@ -322,8 +322,8 @@ def check_tables_pptx(doc) -> List[Finding]:
     return findings
 
 
-def check_tables_docx(doc) -> List[Finding]:
-    findings = []
+def check_tables_docx(doc) -> list[Finding]:
+    findings: list[Finding] = []
     if doc.ext != ".docx":
         return findings
     for t_idx, tbl in enumerate(doc.raw.tables, start=1):
@@ -337,9 +337,9 @@ def check_tables_docx(doc) -> List[Finding]:
     return findings
 
 
-def check_tables_pdf(doc) -> List[Finding]:
+def check_tables_pdf(doc) -> list[Finding]:
     """PDF table extraction via pdfplumber."""
-    findings = []
+    findings: list[Finding] = []
     if doc.ext != ".pdf":
         return findings
     try:
@@ -365,7 +365,7 @@ def check_tables_pdf(doc) -> List[Finding]:
 # Entry
 # ------------------------------------------------------------
 
-def run_numeric_integrity(doc) -> List[Finding]:
+def run_numeric_integrity(doc) -> list[Finding]:
     findings = []
     findings.extend(check_unit_mixing(doc))
     if doc.ext == ".pptx":

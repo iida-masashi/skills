@@ -13,18 +13,17 @@ Outputs (next to input file unless --out-dir given):
   <stem>_marked.docx      — .docx with summary box (docx input only)
 """
 import argparse
-import os
 import sys
 from collections import defaultdict
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
 
 # Local imports (scripts dir on sys.path)
 sys.path.insert(0, str(Path(__file__).parent))
 
 try:
-    import extractors
     import checkers
+    import extractors
     import markers
 except ImportError as e:  # e.g. python-docx missing in the active interpreter
     req = Path(__file__).resolve().parent.parent / "requirements.txt"
@@ -68,7 +67,7 @@ CHECKER_ORDER = [
 
 def build_report(doc, findings, input_path):
     lines = []
-    lines.append(f"# Deliverable Review Report")
+    lines.append("# Deliverable Review Report")
     lines.append("")
     lines.append(f"- **対象ファイル**: `{input_path}`")
     lines.append(f"- **生成日時**: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
@@ -76,7 +75,7 @@ def build_report(doc, findings, input_path):
     lines.append("")
 
     # Summary table
-    by_sev_checker = defaultdict(lambda: defaultdict(int))
+    by_sev_checker: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
     for f in findings:
         by_sev_checker[f.checker][f.severity] += 1
 
@@ -85,7 +84,7 @@ def build_report(doc, findings, input_path):
     lines.append("| チェッカー | HIGH | MEDIUM | LOW | INFO | 計 |")
     lines.append("|---|---:|---:|---:|---:|---:|")
     for checker in CHECKER_ORDER:
-        row = by_sev_checker.get(checker, {})
+        row: dict[str, int] = by_sev_checker.get(checker, {})
         total = sum(row.values())
         lines.append(
             f"| {CHECKER_LABEL[checker]} ({checker}) "
@@ -182,12 +181,12 @@ def main():
     findings = checkers.run_all(doc, skip_liveness=args.skip_liveness, strategy=args.strategy)
     print(f"      {len(findings)} findings")
 
-    print(f"[3/4] Writing Markdown report...")
+    print("[3/4] Writing Markdown report...")
     report_path = out_dir / f"{stem}_review.md"
     report_path.write_text(build_report(doc, findings, str(input_path)), encoding="utf-8")
     print(f"      {report_path}")
 
-    print(f"[4/4] Writing marked copy...")
+    print("[4/4] Writing marked copy...")
     if ext == ".pptx":
         dst = out_dir / f"{stem}_marked.pptx"
         markers.mark_pptx(str(input_path), str(dst), findings)
@@ -197,10 +196,10 @@ def main():
         markers.mark_docx(str(input_path), str(dst), findings)
         print(f"      {dst}")
     else:
-        print(f"      (.pdf: report only, no marked copy)")
+        print("      (.pdf: report only, no marked copy)")
 
     if args.sanitize:
-        print(f"[+] Sanitizing metadata...")
+        print("[+] Sanitizing metadata...")
         import metadata as metadata_mod
         san_path = out_dir / f"{stem}_sanitized{ext}"
         try:
@@ -213,7 +212,7 @@ def main():
             print(f"       - {a}")
 
     if args.ai_check_json:
-        print(f"[+] Extracting AIチェック structure JSON...")
+        print("[+] Extracting AIチェック structure JSON...")
         import ai_check_extract
         json_path = out_dir / f"{stem}_aicheck.json"
         prompt_path = out_dir / f"{stem}_aicheck_prompt.md"
@@ -221,10 +220,10 @@ def main():
         ai_check_extract.write_prompt_hint(str(prompt_path))
         print(f"      {json_path}")
         print(f"      {prompt_path}")
-        print(f"      → 次ステップ (Claude Code から呼ばれた場合):")
+        print("      → 次ステップ (Claude Code から呼ばれた場合):")
         print(f"         Claude 自身が {stem}_aicheck.json を Read し、")
         print(f"         {stem}_aicheck_prompt.md の15観点（戦略コンサル品質）で定性レビューを書き出してください。")
-        print(f"         **外部LLM API (Gemini/Claude API) は呼ばない。**")
+        print("         **外部LLM API (Gemini/Claude API) は呼ばない。**")
 
     # Quick console summary
     from collections import Counter

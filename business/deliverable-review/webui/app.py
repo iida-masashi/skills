@@ -14,28 +14,26 @@ HEAD requests and the optional Gemini review. When deployed to Cloud Run
 Results are cached in st.session_state keyed by (file hash, options), so
 changing a filter does not re-run the pipeline (or re-call Gemini).
 """
-import sys
-import io
-import os
-import json
 import hashlib
+import json
+import os
+import sys
 import tempfile
-from pathlib import Path
 from collections import Counter, defaultdict
+from pathlib import Path
+from typing import Any
 
 # Make the skill's scripts/ importable
 SCRIPT_DIR = Path(__file__).parent.parent / "scripts"
 sys.path.insert(0, str(SCRIPT_DIR))
 
-import streamlit as st
-
-import extractors
+import ai_check_extract
 import checkers
+import extractors
 import markers
 import metadata as metadata_mod
-import ai_check_extract
-from review import build_report, CHECKER_LABEL, CHECKER_ORDER
-
+import streamlit as st
+from review import CHECKER_LABEL, CHECKER_ORDER, build_report
 
 # ------------------------------------------------------------
 # Page config
@@ -165,13 +163,13 @@ def run_pipeline(file_bytes: bytes, filename: str, opts: dict) -> dict:
     """Run every check once and return plain results (bytes / findings)."""
     ext = Path(filename).suffix.lower()
     stem = Path(filename).stem
-    out = {"ext": ext, "stem": stem, "marked_bytes": None, "marked_name": None,
+    out: dict[str, Any] = {"ext": ext, "stem": stem, "marked_bytes": None, "marked_name": None,
            "sanitized_bytes": None, "sanitized_name": None, "sanitize_actions": [],
            "ai_check_json_bytes": None, "ai_check_prompt_bytes": None,
            "ai_check_json_name": None, "ai_check_prompt_name": None,
            "llm_error": None, "llm_findings": []}
-    with tempfile.TemporaryDirectory() as tmpdir:
-        tmpdir = Path(tmpdir)
+    with tempfile.TemporaryDirectory() as tmpdir_name:
+        tmpdir = Path(tmpdir_name)
         input_path = tmpdir / Path(filename).name
         input_path.write_bytes(file_bytes)
 
@@ -308,7 +306,7 @@ if enable_llm_review:
     elif not llm_findings:
         st.info("Gemini からの指摘はありませんでした。")
     else:
-        cat_label = {
+        llm_cat_labels = {
             "llm/pyramid": "📐 ピラミッド原則",
             "llm/mece": "🧩 MECE",
             "llm/so-what": "💡 So What? / Why So?",
@@ -345,7 +343,7 @@ if enable_llm_review:
         for f in detail:
             by_cat[f.category].append(f)
 
-        for cat_key, cat_name in cat_label.items():
+        for cat_key, cat_name in llm_cat_labels.items():
             items = sorted(by_cat.get(cat_key, []), key=lambda f: sev_order.get(f.severity, 99))
             if not items:
                 continue
@@ -357,7 +355,7 @@ if enable_llm_review:
                         f"| {f.location_label} — {f.note}"
                     )
 
-        other = [f for f in detail if f.category not in cat_label]
+        other = [f for f in detail if f.category not in llm_cat_labels]
         if other:
             with st.expander(f"その他 ({len(other)}件)", expanded=False):
                 for f in other:
@@ -372,13 +370,13 @@ if enable_llm_review:
 # ------------------------------------------------------------
 
 st.subheader("チェッカー別サマリ")
-by_sev_checker = defaultdict(lambda: defaultdict(int))
+by_sev_checker: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
 for f in findings:
     by_sev_checker[f.checker][f.severity] += 1
 
 summary_rows = []
 for checker in CHECKER_ORDER:
-    row = by_sev_checker.get(checker, {})
+    row: dict[str, int] = by_sev_checker.get(checker, {})
     total = sum(row.values())
     if total == 0:
         continue
@@ -418,7 +416,7 @@ with c2:
 
 # Build reverse label map for filtering
 label_to_checker = {CHECKER_LABEL.get(c, c): c for c in CHECKER_ORDER}
-active_checkers = {label_to_checker[l] for l in checker_filter} if checker_filter else None
+active_checkers = {label_to_checker[lbl] for lbl in checker_filter} if checker_filter else None
 
 rows = []
 for f in findings:

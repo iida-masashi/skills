@@ -103,18 +103,17 @@ gcloud secrets add-iam-policy-binding GEMINI_API_KEY \
 ローカル
   └─ git push origin main
         ↓
-GitHub Actions (.github/workflows/deploy.yml)
-  ├─ Checkout
-  ├─ google-github-actions/auth@v2 (GCP_SA_KEY)
-  ├─ docker build -t asia-northeast1-docker.pkg.dev/.../deliverable-review:<sha>
-  ├─ docker push (:sha + :latest)
-  └─ gcloud run deploy --image=<sha> --allow-unauthenticated
+GitHub Actions (リポジトリ直下 .github/workflows/deliverable-review-deploy.yml)
+  ├─ test: pytest -q tests（Python 3.14、外部API不要）
+  ├─ build: google-github-actions/auth@v2 (Workload Identity Federation)
+  │         docker build / push (:sha + :latest)
+  └─ deploy: google-github-actions/deploy-cloudrun@v2 --image=<sha> --allow-unauthenticated
         ↓
 Cloud Run (asia-northeast1)
   └─ https://deliverable-review-wecljomxda-an.a.run.app
 ```
 
-- `main` ブランチへの push で自動デプロイ
+- `main` ブランチへの push のうち `business/deliverable-review/**` または当該ワークフローファイルの変更時に自動デプロイ
 - `workflow_dispatch` で GitHub UI からも手動起動可能
 
 ---
@@ -138,8 +137,8 @@ gcloud run services logs tail deliverable-review \
 
 ### 手動デプロイ
 ```bash
-gh workflow run deploy.yml --repo <your-org>/<your-repo> --ref main
-gh run watch --repo <your-org>/<your-repo>
+gh workflow run deliverable-review-deploy.yml --ref main
+gh run watch
 ```
 
 ### ロールバック（直前のイメージ `:latest` に戻す）

@@ -14,10 +14,8 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import List, Optional
 
-from checkers import Finding, SEVERITY_HIGH, SEVERITY_MEDIUM, SEVERITY_LOW, SEVERITY_INFO
-
+from checkers import SEVERITY_HIGH, SEVERITY_INFO, SEVERITY_LOW, SEVERITY_MEDIUM, Finding
 
 CHECKER = "llm-review"
 DEFAULT_MODEL = "gemini-3.8-flash"
@@ -310,7 +308,7 @@ def _format_finding_note(it: dict) -> str:
     return " / ".join(p for p in parts if p)
 
 
-def _format_overall_assessment_note(oa: dict) -> Optional[str]:
+def _format_overall_assessment_note(oa: dict) -> str | None:
     """overall_assessment を 1 件の Finding (location 0, INFO) として表現するための note。"""
     if not oa:
         return None
@@ -340,7 +338,7 @@ def run_llm_review(
     ai_check_json_path: str,
     model: str = DEFAULT_MODEL,
     env_path: str | None = None,
-) -> tuple[List[Finding], Optional[str]]:
+) -> tuple[list[Finding], str | None]:
     """Gemini に定性レビューを依頼。
 
     Returns:
@@ -392,7 +390,7 @@ def run_llm_review(
     if not items and not overall:
         return [], f"LLM応答のJSON解析に失敗。応答先頭: {text[:200]}"
 
-    findings: List[Finding] = []
+    findings: list[Finding] = []
 
     # overall_assessment を最上位の総評Findingとして1件出す
     oa_note = _format_overall_assessment_note(overall)

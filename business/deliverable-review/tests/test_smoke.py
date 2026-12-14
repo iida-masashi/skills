@@ -101,10 +101,10 @@ def test_strategy_new_checks_importable():
 
 def test_katakana_overload_detects_density(tmp_path):
     """カタカナ密度が高いスライドを拾う。"""
-    from pptx import Presentation
-    from pptx.util import Inches
     import extractors
     import strategy_checks
+    from pptx import Presentation
+    from pptx.util import Inches
 
     prs = Presentation()
     s = prs.slides.add_slide(prs.slide_layouts[6])
@@ -123,10 +123,10 @@ def test_katakana_overload_detects_density(tmp_path):
 
 def test_assumptions_missing_detects(tmp_path):
     """市場規模を予測しているが前提記載がない → 検出。"""
-    from pptx import Presentation
-    from pptx.util import Inches
     import extractors
     import strategy_checks
+    from pptx import Presentation
+    from pptx.util import Inches
 
     prs = Presentation()
     s = prs.slides.add_slide(prs.slide_layouts[6])
@@ -141,10 +141,10 @@ def test_assumptions_missing_detects(tmp_path):
 
 def test_assumptions_present_not_flagged(tmp_path):
     """予測に前提が明記されていれば検出しない。"""
-    from pptx import Presentation
-    from pptx.util import Inches
     import extractors
     import strategy_checks
+    from pptx import Presentation
+    from pptx.util import Inches
 
     prs = Presentation()
     s = prs.slides.add_slide(prs.slide_layouts[6])
@@ -159,9 +159,9 @@ def test_assumptions_present_not_flagged(tmp_path):
 
 def test_executive_summary_missing_on_large_deck(tmp_path):
     """5枚以上あるのに冒頭にサマリーがない → 検出。"""
-    from pptx import Presentation
     import extractors
     import strategy_checks
+    from pptx import Presentation
 
     prs = Presentation()
     titles = ["表紙", "目次", "会社概要", "現状分析", "課題", "提案内容", "体制"]
@@ -178,9 +178,9 @@ def test_executive_summary_missing_on_large_deck(tmp_path):
 
 def test_executive_summary_present_not_flagged(tmp_path):
     """冒頭にエグゼクティブサマリーがあれば検出しない。"""
-    from pptx import Presentation
     import extractors
     import strategy_checks
+    from pptx import Presentation
 
     prs = Presentation()
     titles = ["表紙", "エグゼクティブサマリー", "現状", "提案", "体制", "費用"]

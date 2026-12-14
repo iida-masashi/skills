@@ -16,9 +16,7 @@ SCRIPTS_DIR = SKILL_ROOT / "scripts"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 docx = pytest.importorskip("docx")
-from pptx import Presentation  # noqa: E402
-from pptx.util import Inches  # noqa: E402
-
+import ai_check_extract  # noqa: E402
 import checkers  # noqa: E402
 import extractors  # noqa: E402
 import internal_content  # noqa: E402
@@ -26,8 +24,8 @@ import llm_review  # noqa: E402
 import metadata  # noqa: E402
 import numeric_integrity as N  # noqa: E402
 import patterns as P  # noqa: E402
-import ai_check_extract  # noqa: E402
-
+from pptx import Presentation  # noqa: E402
+from pptx.util import Inches  # noqa: E402
 
 # ------------------------------------------------------------
 # Sanitize
@@ -246,7 +244,7 @@ def test_cli_runs_strategy_and_fail_on(tmp_path):
     base = [sys.executable, str(SCRIPTS_DIR / "review.py"), str(p), "--skip-liveness",
             "--out-dir", str(tmp_path)]
     assert subprocess.run(base, capture_output=True, timeout=60).returncode == 0
-    assert subprocess.run(base + ["--fail-on", "HIGH"], capture_output=True, timeout=60).returncode == 1
+    assert subprocess.run([*base, "--fail-on", "HIGH"], capture_output=True, timeout=60).returncode == 1
     report = (tmp_path / "x_review.md").read_text(encoding="utf-8")
     assert "戦略コンサル品質 (strategy)" in report
 
