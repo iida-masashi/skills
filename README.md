@@ -10,7 +10,7 @@ Claude Code と Gemini CLI の両方から共有して使う、自作エージ�
 |---|---|---|
 | `vault/` | Obsidian Vault の操作・公開・検証、Vault向けの各種調査（企業・業界・市場・宗教文化など） | 18 |
 | `business/` | コンサル業務ツール、提出物の自己点検、資料のMD化判定、成果物（レポート・帳票・画面など）の現状整理 | 5 |
-| `dev/` | 開発・デプロイ・品質ゲート・Web検索・Anaplan連携 | 7 |
+| `dev/` | 開発・デプロイ・品質ゲート・Web検索・Anaplan連携・MD全文索引（MCP） | 8 |
 | `etc/` | 上記に収まらないもの（Vault ノートの検証・テンプレート） | 2 |
 
 いずれのSKILL.mdも `<vault>`、`<quartz-repo>`、`<convmd-repo>`、`<your-org>/<your-repo>` のようなプレースホルダを含む。自分の環境の実パス・リポジトリ名に置き換えて使う。
@@ -57,6 +57,7 @@ Claude Code と Gemini CLI の両方から共有して使う、自作エージ�
 | [`python-safe-coding`](./dev/python-safe-coding/) | Pythonコードを安全にリファクタリングし、厳格な型チェック・統一品質ゲート（`psc`）を通したいとき | `psc` CLI、Ruff、MyPy、pytest+coverage、uv、Bandit。Polars必須（pandas禁止方針） |
 | [`context-compression-skill`](./dev/context-compression-skill/) | ビルド・テスト・巨大ファイル・表データ・広域検索・Web調査など大量出力をコンテキストに入れる前に圧縮したいとき（中核ルールはグローバル CLAUDE.md / GEMINI.md に常駐、本スキルは詳細版。Claude Code では `hook-guard.ps1` の PreToolUse ガードと連携） | なし |
 | [`web-search`](./dev/web-search/) | Web検索・URL取得を行いたいとき（標準でGemini API優先、失敗時はClaudeネイティブのWebSearch/WebFetchにフォールバック） | `<gemini-scripts-dir>`に`gemini_websearch.py`/`gemini_webfetch.py`と`.env`、`convMD` uvプロジェクトが別途必要 |
+| [`md-index-mcp`](./dev/md-index-mcp/) | 大量のMarkdown（Vault・資料フォルダ）をSQLite全文索引にし、読み取り専用のMCPサーバーで「探す→構成を見る→必要な節だけ読む」を行ってコンテキストを節約したいとき | Python 3.10+、`uv`（SQLite 3.43+） |
 | [`gcp-docker-deploy`](./dev/gcp-docker-deploy/) | Dockerizedアプリ（Streamlit/FastAPI/Node.js等）をGitHub Actions経由でGoogle Cloud（Cloud RunまたはVM）にデプロイしたいとき、Cloud Run/VMの選定に迷うとき、WIF/サービスアカウント鍵のどちらで認証するか決めたいとき | `gcloud`/`gh` CLI、Artifact Registry、Workload Identity Federation設定（またはサービスアカウントJSON鍵）。手順のみでスクリプトは持たない |
 | [`azure-docker-deploy`](./dev/azure-docker-deploy/) | リポジトリをAzure DevOps Reposに登録し、Azure Container Registry (ACR) でDockerイメージをビルドしてAzure Container Apps (ACA) に自動デプロイするCI/CD（Azure Pipelines + ユーザー割り当てマネージドIDによるWorkload Identity Federation）を構築したいとき | `az` CLI（`azure-devops`拡張）、WAM有効化（`enable_broker_on_windows=true`）、Azureサブスクリプション（`CP-Knowledge`等）。手順とYAML/JSONテンプレート一式 |
 | [`android-app-dev`](./dev/android-app-dev/) | Androidアプリ（Kotlin / Jetpack Compose、Flutter、Capacitor）の環境診断・実装・ビルド・テスト・実機/エミュレータデバッグ（`adb`）・リリース準備（AAB/署名/難読化）を行いたいとき | Android SDK / JDK / Gradle（Kotlin/Capacitor）または Flutter SDK（Flutter）、`adb`、環境診断スクリプト `scripts/check_android_env.ps1`、`references/` 配下に4つのリファレンス |
