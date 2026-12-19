@@ -5,8 +5,8 @@ Scans all emitted .html files, extracts internal links (<a class="internal..."),
 resolves relative paths to slugs, and reports broken links (404 targets).
 
 Usage:
-    python audit_quartz_links.py --public-dir C:/Users/iidam/quartz-religion/public
-    python audit_quartz_links.py --public-dir C:/Users/iidam/quartz/public --report-file report.md
+    python audit_quartz_links.py --public-dir D:/Vault/cpg/public
+    python audit_quartz_links.py --public-dir <Quartz の public ディレクトリ> --report-file report.md
 """
 from __future__ import annotations
 

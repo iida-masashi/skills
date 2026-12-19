@@ -7,6 +7,8 @@ description: Sync an Obsidian Vault (awa, religion, solution, cpg) to its Quartz
 
 Vault → Quartz → 公開ホスティングの公開フロー全体をワンステップで実行する。**4つの対象（ターゲット）を扱える**: 阿波説デジタルガーデン(awa)、宗教研究デジタルガーデン(religion)、業務ソリューション調査(solution、旧wmstms／食品・お菓子WMS/TMS調査)、CPG統合ナレッジベース(cpg、飲料・お菓子・化粧品SCM・SCMソリューション統合)。awa/religionはGitHub Pages（完全公開）、**solution/cpgはCloudflare Pages（限定公開・プライベート）**とホスティング先が異なる点に注意。**cpgのみ他3ターゲットと異なるアーキテクチャ**（下記「cpgターゲットの特殊性」参照）。
 
+**現行の公開経路（2026-12）**: awa・religion・cpg はいずれも Vault 自体が git リポジトリで、`main` へ PR をマージすると GitHub Actions（awa/religion は `sync-and-deploy.yml`、cpg は `deploy.yml`）が同期・ビルド・公開する。ローカルの Quartz クローン `C:\Users\iidam\quartz`（awa）・`quartz-religion` は廃止済み。以下の手動パイプライン（awa/religion の `<quartz-repo>` を使う手順）は、ローカルで同期・ビルドを試すときの参考として残す。その場合は `awa-garden` / `religion-garden` を別途クローンして使う。`quartz-cpg-content` は sync スクリプトが必要時に自動生成する作業用ミラーで、消してよい。
+
 **cosmeターゲットは廃止済み（2026-09-09）**: `D:\Vault\cosme`はcpg Vaultの`03_Cosmetics_and_Beauty/`へ統合され、独立Vault・独立Quartzリポジトリ・独立GitHub repo（cosme-garden）はいずれも現存しない。cosme関連の公開作業は`cpg`ターゲットとして扱う。
 
 ## ターゲット定義

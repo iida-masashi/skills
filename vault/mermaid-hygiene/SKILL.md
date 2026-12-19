@@ -94,8 +94,9 @@ python "C:\Users\iidam\claude-gemini-skills\vault\mermaid-hygiene\scripts\valida
 ```
 
 ### 3. Quartz公開ディレクトリの検証
+公開用 content ミラーは GitHub Actions が作る（ローカルの `quartz-religion` は廃止）。ローカルで確かめるときは、Vault の sync スクリプトが出力した content ディレクトリを指定する。
 ```powershell
-python "C:\Users\iidam\claude-gemini-skills\vault\mermaid-hygiene\scripts\validate_mermaid.py" "C:\Users\iidam\quartz-religion\content"
+python "C:\Users\iidam\claude-gemini-skills\vault\mermaid-hygiene\scripts\validate_mermaid.py" "<sync スクリプトの出力先 content>"
 ```
 
 ### 4. 自動修正（Rule 7 のみ）
