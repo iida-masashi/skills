@@ -74,3 +74,6 @@ disable-model-invocation: false
 - [[vault-kg-facts-check]] — facts で引いた数値の出典照合
 - [[vault-kg-link-health]] — 未解決リンクの棚卸し
 - [[vault-kg-bench]] — gold30 による検索品質の測定
+
+## 共通作法との配線
+入口と使い分けは `vault-kg`、汎用の検索作法・更新運用は `md-index-mcp` を正本とする。本スキルには3Vault固有のscope、索引DB、MCP運用だけを置く。

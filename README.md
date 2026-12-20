@@ -4,14 +4,13 @@ Claude Code と Gemini CLI の両方から共有して使う、自作エージ�
 
 ## 構成
 
-スキルは分類フォルダ（`vault/` `business/` `dev/` `etc/`）の下に置く。分類フォルダ直下の各サブフォルダが1つのスキル。`SKILL.md`（フロントマターに `name`/`description`）が本体。エージェントは`description`を見て自動的にスキルを発見・適用するため、通常は明示的に呼び出す必要はない。
+スキルは分類フォルダ（`vault/` `business/` `dev/`）の下に置く。分類フォルダ直下の各サブフォルダが1つのスキル。`SKILL.md`（フロントマターに `name`/`description`）が本体。エージェントは`description`を見て自動的にスキルを発見・適用するため、通常は明示的に呼び出す必要はない。
 
 | 分類フォルダ | 内容 | スキル数 |
 |---|---|---|
-| `vault/` | Obsidian Vault の操作・公開・検証、Vault向けの各種調査（企業・業界・市場・宗教文化など） | 18 |
-| `business/` | コンサル業務ツール、提出物の自己点検、資料のMD化判定、成果物（レポート・帳票・画面など）の現状整理 | 5 |
+| `vault/` | Obsidian Vault の操作・公開・検証、Vault向けの各種調査（企業・業界・市場・宗教文化など） | 25 |
+| `business/` | コンサル業務ツール、提出物の自己点検、成果物（レポート・帳票・画面など）の現状整理 | 4 |
 | `dev/` | 開発・デプロイ・品質ゲート・Web検索・Anaplan連携・MD全文索引（MCP） | 8 |
-| `etc/` | 上記に収まらないもの（Vault ノートの検証・テンプレート） | 2 |
 
 いずれのSKILL.mdも `<vault>`、`<quartz-repo>`、`<convmd-repo>`、`<your-org>/<your-repo>` のようなプレースホルダを含む。自分の環境の実パス・リポジトリ名に置き換えて使う。
 
@@ -19,11 +18,18 @@ Claude Code と Gemini CLI の両方から共有して使う、自作エージ�
 
 | スキル | 使う場面 | 前提条件 |
 |---|---|---|
-| [`convmd`](./vault/convmd/) | Web記事（Zenn/Qiita/note/X/Wikipedia/GitHub/Reddit/はてな/Substack/Medium等）・EDINET有価証券報告書・動画/音声・ローカルOffice/PDFファイルをObsidian向けMarkdownに変換・取り込みたいとき。取得失敗時のParallel MCP `web_fetch` 自動フォールバック、失敗分類、エビデンスの命名・主題フォルダ集約も扱う | [convMD CLI](https://github.com/iida-masashi/convMD)（`<convmd-repo>`、uv管理、本体リポジトリ直下にも`SKILL.md`同梱）。機能別に`GEMINI_API_KEY`（OCR/自動リンク）、`XAI_API_KEY`（X/Twitter）、`EDINET_API_KEY`（EDINET API v2）、`uv sync --extra whisper`+FFmpeg（音声文字起こし）、pandoc（epub/pdf/docx変換） |
+| [`convmd`](./vault/convmd/) | Web記事（Zenn/Qiita/note/X/Wikipedia/GitHub/Reddit/はてな/Substack/Medium等）・EDINET有価証券報告書・動画/音声・ローカルOffice/PDFファイルをObsidian向けMarkdownに変換・取り込みたいとき。convMD本体の使い方はconvMDリポジトリ直下の`SKILL.md`を正本とし、ここではVault固有のエビデンス命名・主題フォルダ集約等の追加規則を扱う | [convMD CLI](https://github.com/iida-masashi/convMD)（`<convmd-repo>`、uv管理、本体リポジトリ直下にも`SKILL.md`同梱）。機能別に`GEMINI_API_KEY`（OCR/自動リンク）、`XAI_API_KEY`（X/Twitter）、`EDINET_API_KEY`（EDINET API v2）、`uv sync --extra whisper`+FFmpeg（音声文字起こし）、pandoc（epub/pdf/docx変換） |
+| [`convmd-triage`](./vault/convmd-triage/) | フォルダ内のOffice・Visio・PDFをconvMDでMD化する前に、MD化すべきファイルかを判定し、承認後に変換・絞り込み・対応表作成まで行う | `uv` と convMD |
 | [`vault-publish`](./vault/vault-publish/) | 阿波説(awa)・宗教研究(religion)・業務ソリューション調査(solution)・CPG統合ナレッジ(cpg) の各Vaultを、Quartz経由で公開（sync→build検証→commit→push）したいとき。公開先は GitHub Pages、cpg は GitHub Actions 経由の Cloudflare Pages。`--sync-only`でcommit/pushせずローカル同期・ビルド確認・プレビューだけも可（旧`vault-sync`スキルはこれに統合され廃止済み） | Vault側の同期スクリプト、Node.js/npx（`quartz build`）、対象Quartzリポジトリ、`gh` CLI（任意） |
+| [`vault-research-common`](./vault/vault-research-common/) | Vault向け調査系スキルの共通作法（一次資料保存、未確認表記、表形式、CHANGELOG分離、索引登録、anti_hallucination／yomiyasu配線） | 対象別調査スキルと併用 |
+| [`vault-kg`](./vault/vault-kg/) | 3Vaultナレッジグラフ索引の入口と、vault-kg-*／md-index-mcpの使い分け | 各Vaultの `_work/KG_TOOLS.md` |
+| [`vault_common_tools`](./vault/vault_common_tools/) | 3Vault共通の反復操作ツール（CHANGELOG追記等）。正本は本フォルダで、VMのcustom-skillsはリンク | Python標準ライブラリのみ。Windowsでは `AWA_VAULT`／`RELIGION_VAULT`／`CPG_VAULT` |
+| [`vault_operations`](./vault/vault_operations/) | 3Vault共通運用プレイブックと読み取り専用監査ツール3本。正本は本フォルダで、VMのcustom-skillsはリンク | Python標準ライブラリのみ。Windowsでは `AWA_VAULT`／`RELIGION_VAULT`／`CPG_VAULT` |
+| [`shrine-note-template`](./vault/shrine-note-template/) | 神社・神格の専門ノートを標準12セクション構造で新規作成したいとき | 特になし |
+| [`vault-note-verification`](./vault/vault-note-verification/) | 阿波説Vaultの既存ノートの事実照合・訂正をしたいとき | 特になし |
 | [`mermaid-hygiene`](./vault/mermaid-hygiene/) | Vault/Quartz の Mermaid 図の構文エラー（Mermaid 11 のレキサー制約、subgraph ID の記号、`%%` コメント等）と、暗い背景色のノードの文字色コントラストを検査・自動修正（`--fix`）したいとき | Python（`scripts/validate_mermaid.py` にファイルまたはフォルダを渡す） |
 | [`vault-api`](./vault/vault-api/) | Obsidian Local REST API経由でVaultを直接操作（全文検索・読み取り・一覧・追記・見出し挿入・リネーム・削除）、または孤立ノート/薄ノート検出等のメンテナンスをしたいとき | Obsidian本体起動中＋Local REST APIプラグイン、PowerShell 7（`pwsh`、UTF-8対応）、`_secrets/obsidian.json`にAPIキー設定（孤立ノート/薄ノート検出等のメンテナンスツールはAPI不要、対象Vaultパスの指定が必要） |
-| [`essay-note-template`](./vault/essay-note-template/) | 神格論・氏族論・伝承等の論考型ノートを新規作成・整備したいとき（shrine-note-templateの論考版） | 特になし。検証に`vault-verify-notes.ps1`（任意） |
+| [`essay-note-template`](./vault/essay-note-template/) | 神格論・氏族論・伝承等の論考型ノートを新規作成・整備したいとき（shrine-note-templateの論考版） | 特になし。検証はリンク・alias監査で行う |
 | [`religion-research`](./vault/religion-research/) | 宗教（天理教・その分派異端運動等）・食文化（郷土料理・儀礼食）・音楽（民族音楽・伝承歌謡）・土着の民族文化（親族制度・通過儀礼）を文化人類学的に調査し、宗教研究Vault（`religion-garden`）に構造化ノートを構築・維持したいとき | 特になし（指示書のみ、スクリプトは持たない）。領域別の詳細は`references/`配下（religion/food/music/ethnic-culture） |
 | [`vault-kg-search`](./vault/vault-kg-search/) | 3 Vault のナレッジグラフ索引（SQLite＋MCP）でノートを探す・読むとき。search／outline／get_note／neighbors／backlinks／list_folder／facts の使い分け、scope の選択、MCP と grep の使い分け（実測根拠つき）、頻出語クエリの埋没・表記ゆれによる 0 件への対処 | 各 Vault の `_work/vault_mcp.py`（MCP サーバ常駐）。仕様の正本は `_work/KG_TOOLS.md` |
 | [`vault-kg-index-maintenance`](./vault/vault-kg-index-maintenance/) | KG 索引（`_work/.vault_index.db`）の鮮度確認、差分更新と全件再構築の判断・実行、再構築後の MCP ハンドシェイク確認をしたいとき。pull 同期時に `.git` と索引 DB をローカル専用として保持するルールを含む | Python 3.12+、`mcp` 2.x。この VM では専用 venv（`~/workspace/vault-mcp-venv`）と各スナップショットの空の `git init` が前提 |
@@ -44,7 +50,6 @@ Claude Code と Gemini CLI の両方から共有して使う、自作エージ�
 |---|---|---|
 | [`consultant-toolkit`](./business/consultant-toolkit/) | コンサル向け財務データ取得・SCM/財務ダッシュボード生成、企業分析レポート、ERP PMO自動化を行いたいとき | Python 3.12+、`uv sync`で依存をインストール（yfinance、Prophet、streamlit等）。事前に`references/scripts_usage.md`を読む |
 | [`deliverable-review`](./business/deliverable-review/) | クライアント提出前のPowerPoint/Word/PDFを自己点検（情報漏洩・AI生成痕跡・数値整合性・コンサルスタイル・戦略の質）し、メタデータを消したサニタイズ版を作りたいとき。Claude Code からは CLI＋Claude 自身の定性レビュー、ブラウザからは Cloud Run の Web UI（Gemini 3.8 Flash 定性レビュー既定ON） | Python 3.14（`python-pptx`/`python-docx`/`pdfplumber`/`pypdf`/`lxml`等をrequirements.txtからインストール）。Web UI の Gemini 定性レビュー利用時のみ`GOOGLE_API_KEY` |
-| [`convmd-triage`](./business/convmd-triage/) | フォルダ内のOffice・Visio・PDFをconvMDでMD化する前に、MD化すべきファイルかを判定し、承認後に変換・絞り込み・対応表作成まで行う | `uv` と convMD |
 | [`report-asis-requirements`](./business/report-asis-requirements/) | レポート・帳票・ダッシュボード・画面などの成果物の現状(As-Is)要件を、画面録画・定義書・データファイルなどから整理し1本のMarkdownにまとめる | なし |
 | [`report-dataflow-asis`](./business/report-dataflow-asis/) | 成果物（レポート・帳票・ダッシュボードなど）に届くデータの出どころと連携経路を、データ区分ごとに表と図で整理する | なし |
 
@@ -78,19 +83,17 @@ WIF 用のリポジトリ Secrets（`GCP_WIF_PROVIDER` / `GCP_DEPLOYER_SA`）は
 
 Claude Code は `~/.claude/skills/<name>/`、Gemini CLI は `~/.gemini/skills/<name>/` をそれぞれ個人スキルディレクトリとして読む。このリポジトリはその実体を1箇所（ここ）に集約し、両方のディレクトリからWindowsのディレクトリジャンクション（`mklink /J`）で参照させることで、片方を編集すれば両方に反映される状態にしている。
 
-### その他（`etc/`）
+### Vaultテンプレート・検証（`vault/`）
 
 | スキル | 使う場面 | 前提条件 |
 |---|---|---|
-| [`shrine-note-template`](./etc/shrine-note-template/) | 神社・神格の専門ノートを標準12セクション構造で新規作成したいとき | 特になし（テンプレ・ガイドラインのみ）。作成後の検証に`vault-verify-notes.ps1`（任意） |
-| [`vault-note-verification`](./etc/vault-note-verification/) | 阿波説Vault（awa-garden）の既存ノートの事実照合・訂正をしたいとき。一次資料のMD保存、原文照合、未検証・未取得の分離、frontmatter正規化、留保への改訂記録、重複ノート整理まで。新規作成用の`shrine-note-template`と対で使う | 特になし（手順書のみ） |
 
 ### セットアップ（新しい環境での復元）
 
 ```bat
 git clone https://github.com/iida-masashi/skills.git C:\Users\<you>\claude-gemini-skills
 
-for %c in (vault business dev etc) do for /D %s in ("C:\Users\<you>\claude-gemini-skills\%c\*") do (
+for %c in (vault business dev) do for /D %s in ("C:\Users\<you>\claude-gemini-skills\%c\*") do (
   mklink /J "C:\Users\<you>\.claude\skills\%~ns" "%s"
   mklink /J "C:\Users\<you>\.gemini\skills\%~ns" "%s"
 )

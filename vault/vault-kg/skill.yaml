@@ -1,0 +1,5 @@
+name: vault-kg
+title: vault-kg
+description: "3Vaultナレッジグラフ索引の入口。vault-kg-search、vault-kg-index-maintenance、vault-kg-link-health、vault-kg-facts-check、vault-kg-bench、md-index-mcpの使い分けを判断するときに使う。"
+category: vault
+include_in_prompt: false

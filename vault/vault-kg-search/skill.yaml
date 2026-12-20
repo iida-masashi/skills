@@ -1,0 +1,5 @@
+name: vault-kg-search
+title: vault-kg-search
+description: "3 Vault（awa／religion／cpg）のナレッジグラフ索引（SQLite＋MCPサーバー）でノートを探す・読むときのツール使い分け。search／outline／get_note／neighbors／backlinks／list_folder／facts の選択、scope の使い方、MCP と grep の使い分け（実測根拠つき）、頻出語クエリの埋没・表記ゆれによる 0 件への対処を定める。\ndisable-model-invocation: false"
+category: vault
+include_in_prompt: false

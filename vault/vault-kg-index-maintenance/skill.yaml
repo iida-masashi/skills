@@ -1,0 +1,5 @@
+name: vault-kg-index-maintenance
+title: vault-kg-index-maintenance
+description: "3 Vault（awa／religion／cpg）のナレッジグラフ索引（_work/.vault_index.db）の鮮度確認、差分更新と全件再構築の判断・手順、pull 同期時に .git と索引 DB をローカル専用として保持するルール、再構築後の MCP ハンドシェイク確認を定める。この VM（venv＋空の git init）と Windows（D:\\Vault）で手順を書き分ける。\ndisable-model-invocation: false"
+category: vault
+include_in_prompt: false

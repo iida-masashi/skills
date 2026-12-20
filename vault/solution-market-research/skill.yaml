@@ -1,0 +1,5 @@
+name: solution-market-research
+title: solution-market-research
+description: "Use when comparing software/SaaS/vendor solutions for a functional need: vendor comparison tables, RFP候補一覧, Fit/Gap matrices, or fact-checking an AI-generated solution survey (fake products, share figures)."
+category: vault
+include_in_prompt: false

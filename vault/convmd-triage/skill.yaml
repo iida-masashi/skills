@@ -1,0 +1,5 @@
+name: convmd-triage
+title: convmd-triage
+description: "フォルダ内のOffice・Visio・PDFなどをconvMDでMarkdown化するとき、MD化すべきファイルかを峻別し、承認後に変換・絞り込み・保存・対応表作成まで行う。PC上でuvとconvMDを実行できる環境向け。"
+category: vault
+include_in_prompt: false

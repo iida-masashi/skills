@@ -1,0 +1,5 @@
+name: vault_common_tools
+title: Vault共通ツール（awa／religion／cpg）
+description: "Shared, reusable tools for the awa, religion and cpg vaults that replace one-off temporary scripts. Includes append_changelog.py, which appends a dated entry (### YYYY-MM-DD: title) to a vault CHANGELOG_FactCheck.md with --vault awa|religion|cpg or --changelog path, body from file/stdin/argument, dry-run and diff, duplicate prevention by heading/body/entry-id idempotency, BOM-free UTF-8 output, preservation of the existing LF/CRLF newline style, atomic replace, and no modification of the original on error or concurrent change. Check here before writing a new temporary script for changelog appends or similar repeated vault maintenance, and add new common tools with tests on temporary copies instead of touching real vault files."
+category: Work and knowledge
+include_in_prompt: false

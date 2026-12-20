@@ -1,0 +1,5 @@
+name: mermaid-hygiene
+title: mermaid-hygiene
+description: "Mermaid 図の構文エラー（Mermaid 11 互換）と、背景色・文字色のコントラスト（Quartz のダーク/ライト両立）を検査・自動修正する。"
+category: vault
+include_in_prompt: false

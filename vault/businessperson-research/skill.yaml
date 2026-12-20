@@ -1,0 +1,5 @@
+name: businessperson-research
+title: businessperson-research
+description: "Use when researching an individual businessperson (decision-maker or key person at a prospect company) from public sources only: identity disambiguation, role and remit, career, projects they were involved in, public statements, connection to their company's management issues, and how to approach them, as a Vault specialist note."
+category: vault
+include_in_prompt: false

@@ -1,0 +1,5 @@
+name: vault_operations
+title: 3Vault共通運用プレイブック（awa/religion/cpg）
+description: Common operating playbook and read-only audit tools for the awa, religion and cpg vaults, distilled from 2026-12-17 to 2026-12-20 work. Covers which skill and tool to use per situation, evidence-level labelling, changelog-only history, link/index/README/public-sync/workflow-path consistency, subject-based source classification, unlinked-source deletion conditions, logo/image provenance and rights checks, detailed reporting, residual audits, and separating local change, push, merge, deploy and public-URL verification. Includes audit_links.py, audit_history_evidence.py and audit_publication.py, all dry-run/read-only with machine-readable JSON output and stated false-positive reasons.
+category: Work and knowledge
+include_in_prompt: false

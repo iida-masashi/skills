@@ -1,0 +1,5 @@
+name: vault-publish
+title: vault-publish
+description: "Vault公開の現行手順とsync-onlyプレビュー。awa・religion・cpgをprivate *-vaultへPRし、Actions同期・デプロイ・公開URL確認まで行うとき、またはpushせず同期・ビルド確認だけ行うときに使う。gardenへの直接pushはしない。"
+category: vault
+include_in_prompt: false

@@ -87,3 +87,6 @@ claude mcp add <名前> -- uv run <SKILL>\scripts\md_mcp.py --root <ROOT>
 - 検索は FTS5 の trigram（3 文字以上）＋重なる 2 文字トークンの索引（2 文字語）。語が別の節に分かれて書かれている場合は、ノート単位の AND で後ろに補う。目次系（`00_`・`MOC`・`INDEX`）は後ろに回す。
 - チャンクは見出し（`#`〜`####`）単位。mermaid ブロックは索引から除く。frontmatter の別名・タグ・ファイル名は専用チャンクに入る。
 - 表の数値セルを引く `facts` は含めていない（Vault 固有の用途）。必要なら [[vault-kg-facts-check]] の実装を参照。
+
+## 共通検索作法の正本
+大量Markdownの「探す→構成を見る→必要な節だけ読む」、表記ゆれ・頻出語への対処、索引鮮度と再構築判断の共通作法は本スキルを正本とする。3Vault固有のscope、facts、MCP運用は `vault-kg` 入口から各 `vault-kg-*` モジュールを参照する。

@@ -1,0 +1,5 @@
+name: deliverable-review
+title: deliverable-review
+description: "Pre-delivery self-check for consultant PowerPoint/Word/PDF deliverables: information leakage (metadata, hidden slides, notes, comments), AI traces, accuracy (dead URLs, totals, unverified claims), consulting style and storyline quality, with optional Gemini qualitative review."
+category: business
+include_in_prompt: false

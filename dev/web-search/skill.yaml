@@ -1,0 +1,5 @@
+name: web-search
+title: web-search
+description: "Web検索・URL取得。事実の確定は Claude の WebFetch で出典を直接読む。Parallel MCP（web_search/web_fetch）は convMD で取得できない一次資料の回収に使い、HTTP 429 で停止する。note.com 記事は主張者の主張として扱う。gemini_websearch.py は Claude の WebSearch で候補が出ないニッチな日本語情報の「候補出し」専用（採用は団体名・URLまで）。gemini_parallel.py（Parallel MCP とは別）は使わない。"
+category: dev
+include_in_prompt: false

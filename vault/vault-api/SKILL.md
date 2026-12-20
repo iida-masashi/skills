@@ -279,7 +279,7 @@ Invoke-ObsidianCommand -CommandId 'app:reload' -Vault <vault名>
 **推奨使い分け**：
 - **既存ノートの重複確認・どこに書いてあるか** → `vault-search -FilesOnly`（約1KB）→ 該当ファイルだけ Grep/部分 Read
 - **全文検索でコンテキスト付き結果が欲しい** → `vault-search`（既定のまま。広い語は先に `-FilesOnly`）
-- **新規ノートの健全性（リンク解決・到達・alias衝突）** → `maintenance/vault-verify-notes.ps1`（約0.5KBで3点検証。API系で最も有利）
+- **新規ノートの健全性（リンク解決・到達・alias衝突）** → `maintenance/vault-verify-notes.ps1（現行リポジトリ内に実体なし。存在を確認できる場合だけ使う）`（約0.5KBで3点検証。API系で最も有利）
 - **大量のファイル走査が必要** → Grep/Glob
 - **frontmatter編集・追記** → Edit/Write
 - **wikilink構造を理解した検索** → `vault-search`

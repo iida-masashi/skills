@@ -1,0 +1,5 @@
+name: vault-kg-bench
+title: vault-kg-bench
+description: "kg_bench の手動ゴールド 30 問（gold30）と既知アイテム検索で、Vault MCP の検索品質（Hit@1／Hit@5／MRR）を grep ベースラインと比較測定する手順。索引仕様の変更・再構築後の regression 確認、結果の記録形式、悪化時の切り分け（索引鮮度／クエリ起因／順位付け／scope）を定める。\ndisable-model-invocation: false"
+category: vault
+include_in_prompt: false
