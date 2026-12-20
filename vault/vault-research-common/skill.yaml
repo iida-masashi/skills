@@ -1,0 +1,5 @@
+name: vault-research-common
+title: vault-research-common
+description: "Vault向け調査系スキル共通作法。企業・人物・産業・ソリューション・宗教等の専門ノート調査で、一次資料保存、未確認表記、表形式、CHANGELOG分離、索引登録、anti_hallucinationとyomiyasuの配線を統一するときに使う。"
+category: vault
+include_in_prompt: false

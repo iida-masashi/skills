@@ -206,3 +206,6 @@ description: "Use when summarizing an industry category's current state and chal
 | 古い数値が現在の事実として残る | 時点の明記と最終確認日の管理がない | 数値に時点を添え、frontmatterの最終確認日で鮮度を管理し、差分更新する |
 | 本文に「再調査の結果」等の経緯が残る | 更新直後に経緯ごと本文へ書き込む | 本体は現在の事実のみに統一し、改訂記録は `CHANGELOG_FactCheck.md` へ集約する |
 | 営業への接続が根拠のない仮説になる | 第1〜6層の事実への参照がない | 仮説には根拠となった事実への参照と帰属を明記し、企業ノート・ソリューション調査へリンクする |
+
+## 共通作法との配線
+調査前に `vault-research-common` と `anti_hallucination` を読み、共通作法はそちらを正本とする。更新・作成する専門ノートには `yomiyasu` の目視推敲を適用し、付属スクリプトは本人確認後まで実行しない。

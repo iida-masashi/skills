@@ -1,0 +1,5 @@
+name: report-dataflow-asis
+title: report-dataflow-asis
+description: "レポート・帳票・ダッシュボード・Excel成果物・アプリ画面・API出力など、利用者が見る出力物に表示されるデータについて、どのシステムが出どころで、どのシステム・連携手段を経由してその出力物まで届くかを概要レベルで整理し、データ区分ごとに、データの種別を添えたデータフロー(表と図)を1本のMarkdownにまとめるスキル。「データフローを整理して」「データの出どころを整理して」「どのシステムを経由して画面・帳票に届くか整理して」「区分別にデータフロー図を書いて」といった依頼で使う。画面や帳票の要件(縦軸・横軸・粒度)の整理はreport-asis-requirementsを使う。"
+category: business
+include_in_prompt: false

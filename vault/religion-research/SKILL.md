@@ -199,3 +199,6 @@ D:\Vault\religion/
 - [[shrine-note-template]] / [[essay-note-template]] — 阿波説Vault（`D:\Vault\awa`）専用テンプレート。本スキルとは対象Vaultが異なるため混同しないこと。
 - [[vault-api]] — Obsidian Local REST API経由でのVault操作全般
 - [[vault-publish]] — `D:\Vault\religion` → religion-garden への公開パイプライン
+
+## 共通作法との配線
+調査前に `vault-research-common` と `anti_hallucination` を読み、共通作法はそちらを正本とする。更新・作成する専門ノートには `yomiyasu` の目視推敲を適用し、付属スクリプトは本人確認後まで実行しない。

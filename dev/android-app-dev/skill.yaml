@@ -1,0 +1,5 @@
+name: android-app-dev
+title: android-app-dev
+description: ">- End-to-end Android application development workflow supporting both native Kotlin/Jetpack Compose (Gradle) and Flutter projects on Windows/PowerShell. Use when creating, building, debugging, testing, linting, running on an emulator/device via adb, or preparing a signed release (AAB/APK) for an Android app."
+category: dev
+include_in_prompt: false

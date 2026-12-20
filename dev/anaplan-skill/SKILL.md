@@ -1,6 +1,6 @@
 ---
 name: anaplan-skill
-description: Anaplan integration suite for workspace history auditing and model analysis. Refactored for Gemini 3 Architecture and Polars.
+description: Anaplanの履歴監査とモデル解析・依存関係可視化を行うときに使う。Polarsによる集計、ダッシュボード生成、モデル構造のリファクタリング候補抽出を含む。
 ---
 
 # Anaplan Skill
@@ -27,9 +27,7 @@ Anaplanモデルからモジュール、リスト、ラインアイテム等の�
 旧来の `pip` は使用せず、必ず `uv` を使用して環境構築を行ってください。
 
 ```powershell
-uv venv
-.\.venv\Scripts\Activate.ps1
-uv pip install -r requirements.txt
+uv sync
 ```
 
 ### 認証情報

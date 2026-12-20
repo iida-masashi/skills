@@ -1,0 +1,5 @@
+name: report-asis-requirements
+title: report-asis-requirements
+description: "レポート・帳票・ダッシュボード・Excel成果物・アプリ画面・API出力など、利用者が見る出力物の現状(As-Is)の要件を、画面録画・定義書・データファイル・フロー図などの資料から整理し、1本のMarkdownにまとめるスキル。利用者が画面や帳票で何を見られるか(縦軸・横軸・物的粒度・時間的粒度・時間軸)を、データ区分ごとに整理する。「現状要件を整理して」「As-Isを整理して」「画面録画から要件をまとめて」「帳票・ダッシュボード・画面の縦軸・横軸・粒度を整理して」といった依頼で使う。データの出どころやシステム連携の整理は対象外で、その場合はreport-dataflow-asisを使う。"
+category: business
+include_in_prompt: false

@@ -68,3 +68,6 @@ venv は `~/workspace/vault-mcp-venv`（Python 3.12.3、`mcp` 2.3.0）。シス�
 - [[vault-kg-search]] — 索引を使う側のツール使い分け
 - [[vault-kg-link-health]] — 未解決リンクの棚卸しと対処
 - [[vault-kg-bench]] — 再構築・仕様変更後に検索品質が悪化していないかの測定
+
+## 共通作法との配線
+入口と使い分けは `vault-kg`、汎用の検索作法・更新運用は `md-index-mcp` を正本とする。本スキルには3Vault固有のscope、索引DB、MCP運用だけを置く。

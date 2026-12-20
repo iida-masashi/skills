@@ -1,0 +1,5 @@
+name: vault-kg-link-health
+title: vault-kg-link-health
+description: "3 Vault（awa／religion／cpg）の未解決 wikilink を索引 DB から棚卸しし、本物のリンク切れと索引側の数え方による見かけの未解決を切り分け、タイプミス／改名残り／未作成ノート等に分類して対処する手順。PR チェック（validate）との役割分担も定める。\ndisable-model-invocation: false"
+category: vault
+include_in_prompt: false

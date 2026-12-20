@@ -1,0 +1,5 @@
+name: gcp-docker-deploy
+title: gcp-docker-deploy
+description: "Deploy a Dockerized app to Google Cloud (Cloud Run or Compute Engine VM) via GitHub Actions with Workload Identity Federation or a SA key. Use for 'GCPにデプロイ', CI/CD setup, or debugging a broken/silent GCP deploy workflow."
+category: dev
+include_in_prompt: false

@@ -1,0 +1,5 @@
+name: python-safe-coding
+title: python-safe-coding
+description: "Guardian of Quality. AST-based safe refactoring, strict typing enforcement, and a unified `psc` quality gate."
+category: dev
+include_in_prompt: false

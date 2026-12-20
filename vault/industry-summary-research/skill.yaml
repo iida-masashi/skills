@@ -1,0 +1,5 @@
+name: industry-summary-research
+title: industry-summary-research
+description: "Use when summarizing an industry category's current state and challenges: market size, structure, supply side, regulation, structural issues, outlook, and sales implications, as a Vault summary note built from primary sources (government statistics, industry associations, company IR)."
+category: vault
+include_in_prompt: false

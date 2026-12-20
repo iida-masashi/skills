@@ -1,0 +1,5 @@
+name: convmd
+title: convmd
+description: "VaultでconvMDを使う場合の追加規則。convMD本体の使い方はconvMDリポジトリ直下のSKILL.mdを正本とし、本スキルではVault固有のエビデンス保存規則だけを定める。フォルダ一括峻別はconvmd-triageを使う。"
+category: vault
+include_in_prompt: false

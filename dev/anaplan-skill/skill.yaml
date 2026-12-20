@@ -1,0 +1,5 @@
+name: anaplan-skill
+title: anaplan-skill
+description: "Anaplanの履歴監査とモデル解析・依存関係可視化を行うときに使う。Polarsによる集計、ダッシュボード生成、モデル構造のリファクタリング候補抽出を含む。"
+category: dev
+include_in_prompt: false

@@ -1,0 +1,5 @@
+name: pe-market-research
+title: pe-market-research
+description: "Use for PE-style industry due diligence: player/competitor maps, ownership and capital structure checks, M&A/OEM target screening, and regional sweeps for missing manufacturers."
+category: vault
+include_in_prompt: false

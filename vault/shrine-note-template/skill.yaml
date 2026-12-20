@@ -1,0 +1,5 @@
+name: shrine-note-template
+title: shrine-note-template
+description: "阿波説Vault（D:\\Vault\\awa）で神社・神格の専門ノートを作成する際の標準12セクション構造テンプレートとガイドライン。対象範囲の定義と棚卸し、frontmatter + 命題構造 + 由緒 + 阿波説的意義 + 留保の統一フォーマット、祭神分離・座標ポリシー・氏族関係の根拠水準・神名帳原文照合・索引登録確認までを定める。\ndisable-model-invocation: false"
+category: vault
+include_in_prompt: false

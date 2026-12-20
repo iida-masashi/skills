@@ -1,0 +1,5 @@
+name: vault-note-verification
+title: vault-note-verification
+description: "阿波説Vault（awa-garden）の既存ノートの事実照合・訂正手順。エビデンス（一次資料）のMD保存、断定表現・元号換算・書誌の優先走査、原文照合、未検証・未取得の分離と再調査、frontmatter正規化、CHANGELOG_FactCheckへの履歴集約、反映漏れ確認、詳細サブノートの本体統合、重複ノートの整理までを定める。新規作成用の shrine-note-template と対で使う。\ndisable-model-invocation: false"
+category: vault
+include_in_prompt: false

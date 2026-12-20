@@ -1,0 +1,5 @@
+name: azure-docker-deploy
+title: azure-docker-deploy
+description: "Register a repository in Azure DevOps Repos, build Docker images in Azure Container Registry (ACR), and deploy to Azure Container Apps (ACA) via Azure Pipelines with Workload Identity Federation (User-Assigned Managed Identity). Use when asked to register code in Azure DevOps Repos, deploy Dockerized apps to Azure Apps / Container Apps, or set up Azure Pipelines CI/CD."
+category: dev
+include_in_prompt: false

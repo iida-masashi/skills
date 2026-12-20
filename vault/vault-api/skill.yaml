@@ -1,0 +1,5 @@
+name: vault-api
+title: vault-api
+description: "Obsidian Local REST API 経由で Vault を操作する PowerShell スクリプト群（Vault 内の検索・既存ノートの重複確認・読み取り・一覧・追記・フォルダ作成・移動・削除・孤立/薄ノート検出）。\ndisable-model-invocation: false"
+category: vault
+include_in_prompt: false

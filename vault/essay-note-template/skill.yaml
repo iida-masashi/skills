@@ -1,0 +1,5 @@
+name: essay-note-template
+title: essay-note-template
+description: "阿波説 Vault D:\\Vault\\awa で神格・氏族・論考型の専門ノート（神社ではない）を近代化／作成する際の汎用テンプレート。shrine-note-template の論考版。"
+category: vault
+include_in_prompt: false

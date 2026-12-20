@@ -1,0 +1,5 @@
+name: value-chain-research
+title: value-chain-research
+description: "Use when researching an industry's value chain/SCM: org structure, brand-vs-SCM role split, governance, IT stack, literature survey, or auditing/deduplicating a value-chain research Vault."
+category: vault
+include_in_prompt: false

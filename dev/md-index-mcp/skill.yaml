@@ -1,0 +1,5 @@
+name: md-index-mcp
+title: md-index-mcp
+description: "大量の Markdown（Obsidian Vault・ドキュメントフォルダ・調査資料の山）を SQLite 全文索引（FTS5）にして読み取り専用の MCP サーバーで引かせ、LLM が grep や全文 Read でコンテキストを食わないようにする。索引の作成・差分更新・MCP 登録・使い分けの手順。「MDが多くて全文検索が重い」「Vaultを索引化したい」「MDフォルダをMCPで検索できるようにしたい」「コンテキストを節約して資料を引きたい」といった依頼で使う。"
+category: dev
+include_in_prompt: false

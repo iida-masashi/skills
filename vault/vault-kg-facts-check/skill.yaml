@@ -1,0 +1,5 @@
+name: vault-kg-facts-check
+title: vault-kg-facts-check
+description: "Vault MCP の facts ツールで Markdown の表セルの値と出典（path:行）を取り、ノート内の数値を一次資料・出典行と逐語照合する手順。断定表現・元号換算・書誌の優先走査、未確認項目の再調査の選定・判定、反映漏れ・件数実測の確認、facts で値が取れない場合の切り分けも定める。\ndisable-model-invocation: false"
+category: vault
+include_in_prompt: false

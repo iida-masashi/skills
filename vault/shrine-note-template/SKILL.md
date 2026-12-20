@@ -267,10 +267,10 @@ confidence: 1-5（5が最高）
 
 ```bash
 # 新規ノートの reach（ハブ到達）/ outbound（赤リンク）/ alias衝突 を一括検証
-pwsh -NoProfile -Command "& '<vault-api/tools/maintenance/vault-verify-notes.ps1>' -Notes @('作成したノートのbasename')"
+pwsh -NoProfile -Command "& '<vault-api/tools/maintenance/vault-verify-notes.ps1（現行リポジトリ内に実体なし。存在を確認できる場合だけ使う）>' -Notes @('作成したノートのbasename')"
 ```
 
-- `vault-verify-notes.ps1` — reach + 赤リンク + alias衝突をまとめて確認（作成直後の定番）
+- `vault-verify-notes.ps1（現行リポジトリ内に実体なし。存在を確認できる場合だけ使う）` — reach + 赤リンク + alias衝突をまとめて確認（作成直後の定番）
 - `vault-orphans.ps1` — 孤立ノート検出（全体スイープ）
 - `vault-thin-notes.ps1` — 薄ノート検出
 - frontmatter 検証 — 分類・`evidence_type` が列挙値の範囲内か、`confidence` が数値か、`coordinates` 等が未確認のまま入っていないかをあわせて確認する
