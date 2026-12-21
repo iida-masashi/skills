@@ -1,24 +1,34 @@
-"""LLM-powered qualitative review via Gemini 3.8 Flash.
+"""Gemini による定性レビューと5指標スコアリング。
 
-案B: ピラミッド原則 / MECE / So What? / Why So? / 構成バランス / 顧客視点
-を Gemini API に自動レビューさせる。
+送信内容: ai_check_extract.write_ai_check_json で抽出した構造JSON（本文を含む）。
+本文が Google に送信されるため、機密資料では使わない。無料枠のキーでは送信内容が
+Google の製品改善に使われ、人手で閲覧されうる（Gemini API 追加利用規約）。
 
-送信内容: ai_check_extract.write_ai_check_json で抽出したスライド構造JSON
-（本文テキストを含む）。**外部送信されるため機密資料は注意**。
-
-Finding は checker="llm-review" で category="llm/*" として発行。
+Finding は checker="llm-review"、category="llm/<観点>" で発行する。
 """
 from __future__ import annotations
 
 import json
 import os
 import re
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from checkers import SEVERITY_HIGH, SEVERITY_INFO, SEVERITY_LOW, SEVERITY_MEDIUM, Finding
 
 CHECKER = "llm-review"
-DEFAULT_MODEL = "gemini-3.8-flash"
+
+# gemini-3.8-flash の公式後継。モデルは環境変数 DELIVERABLE_REVIEW_MODEL で上書きできる。
+DEFAULT_MODEL = os.getenv("DELIVERABLE_REVIEW_MODEL", "gemini-helium")
+# Helium の既定思考レベルは high。1資料1回の呼び出しなので medium で十分。
+DEFAULT_THINKING_LEVEL = os.getenv("DELIVERABLE_REVIEW_THINKING", "medium")
+
+# Web UI の選択肢（ID, 説明）
+MODEL_CHOICES = [
+    ("gemini-helium", "標準（$1.50/$7.50 per 1M tokens）"),
+    ("gemini-4-carbon", "高精度・高価（$4/$20）"),
+    ("gemini-3.5-flash-lite", "最安・最速、指摘の質は落ちる（$0.30/$2.50）"),
+]
 
 SEV_MAP = {
     "HIGH": SEVERITY_HIGH,
@@ -27,110 +37,256 @@ SEV_MAP = {
     "INFO": SEVERITY_INFO,
 }
 
+# ------------------------------------------------------------
+# 観点（指摘カテゴリ）と採点指標 — プロンプト・UI・レポートの単一ソース
+# ------------------------------------------------------------
 
-SYSTEM_PROMPT = """あなたは Tier-1 戦略コンサルティングファームのマネージングディレクターです。
-提出前のクライアント提案資料を、新人マネージャーの原稿に赤入れする厳しさで
-レビューしてください。曖昧な指摘・優しい指摘は不要です。**何が問題か・なぜ
-クライアントに渡せないか・どう書き直すか** の3点をセットで指摘してください。
+VIEWPOINTS: list[tuple[str, str, str]] = [
+    ("pyramid", "ピラミッド原則",
+     "タイトル群が「主メッセージ → 支えるメッセージ → 根拠」の階層になっているか。"),
+    ("mece", "MECE",
+     "論点・選択肢に漏れやダブりがないか。「その他」が3割を超える分類は失敗。"),
+    ("so-what", "So What? / Why So?",
+     "タイトルが事実の羅列（〜について、〜の状況）ではなく主張になっているか。本文がデータ提示で終わっていないか。"),
+    ("issue-tree", "Key Question",
+     "中心の問いが冒頭で示され、各章がその問いに答えているか。"),
+    ("logic-leap", "ロジックの飛躍",
+     "事実 → 示唆 → 提言の連鎖に飛躍がないか。相関を因果として扱っていないか。"),
+    ("data-rigor", "数値の出所と粒度",
+     "母数、年度、為替、税抜/税込、連結/単体、丸め、出典、取得時点。意思決定を左右する数値の出典欠落。"),
+    ("framework", "フレームワーク整合",
+     "3C/SWOT/5Forces/2x2 等の要素欠落、軸定義の欠落、粒度の不揃い。"),
+    ("action", "アクションの具体性",
+     "提言が誰が・いつまでに・何を・いくらで・何をもって成功とするかまで落ちているか。"),
+    ("feasibility", "実行可能性",
+     "人員・予算・期間、リスクと対策の対、依存関係、Go/No-Go の判断点。"),
+    ("balance", "構成バランス",
+     "現状 → 課題 → 原因 → 打ち手 → 効果 → 体制/日程/費用 が揃っているか。自社紹介の過多。"),
+    ("client-view", "顧客固有性",
+     "顧客固有の課題・データ・固有名詞が入っているか。社名を差し替えれば他社にも出せる内容になっていないか。"),
+    ("alternatives", "代替案",
+     "複数案の比較と採用理由（トレードオフ）が示されているか。"),
+    ("premise", "前提・限界",
+     "スコープ外、未検証の論点、データの制約が書かれているか。"),
+    ("story-line", "ストーリーライン",
+     "サマリーだけで結論が分かるか。サマリーと本編の結論が一致しているか。"),
+    ("risk-scenario", "リスクシナリオ",
+     "前提が崩れた場合の影響と対応、感度分析があるか。"),
+    ("slop", "空疎な文章",
+     "AI 生成文に多い中身のない言い回し（包括的・シームレス・新たな価値を創出・〜が重要です 等）、"
+     "根拠のない三点列挙、どの会社にも当てはまる一般論。原文を引用し、具体的な事実に置き換えた例を示す。"),
+]
+VIEWPOINT_LABELS = {k: label for k, label, _ in VIEWPOINTS}
 
-# レビュー観点（15観点・全て確認すること）
+SCORE_MAX = 20
+SCORE_AXES: list[tuple[str, str, list[str]]] = [
+    ("mece", "MECE", [
+        "20: 論点・選択肢・セグメントに漏れもダブりもなく、分類軸が明示されている",
+        "15: 概ね網羅しているが、1か所に重複か抜けがある",
+        "10: 分類軸が曖昧で、複数の重複・抜けがある",
+        "5: 列挙しているだけで、構造化されていない",
+        "0: 論点の整理がない",
+    ]),
+    ("logic", "ロジック", [
+        "20: 事実 → 示唆 → 提言が全章でつながり、飛躍がない",
+        "15: 主筋は通るが、1〜2か所で根拠の薄い飛躍がある",
+        "10: 結論の根拠が部分的にしか示されていない",
+        "5: 結論が根拠と対応していない、または相関と因果を取り違えている",
+        "0: 結論がない",
+    ]),
+    ("originality", "オリジナリティ", [
+        "20: 顧客固有のデータ・固有名詞・独自分析が中心で、他社に流用できない",
+        "15: 顧客固有の要素は多いが、一部に汎用テンプレートの記述が残る",
+        "10: 顧客固有の要素と一般論が半々",
+        "5: ほぼ一般論。社名を差し替えれば他社にも出せる。空疎な言い回しが目立つ",
+        "0: 汎用テンプレートか AI 生成文そのもの",
+    ]),
+    ("insight", "示唆（So What）", [
+        "20: すべての主要スライドのタイトルが主張で、読み手が取るべき判断が明確",
+        "15: 大半のタイトルが主張だが、データ提示で終わるページがある",
+        "10: タイトルの半数程度が事実の羅列",
+        "5: ほとんどがデータや事実の提示で、示唆がない",
+        "0: 何を言いたい資料か分からない",
+    ]),
+    ("actionability", "具体性・実行可能性", [
+        "20: 提言に担当・期限・費用・成功指標・リスク対策が揃っている",
+        "15: 主要な提言には揃っているが、一部が欠ける",
+        "10: 何をするかはあるが、誰が・いつ・いくらが曖昧",
+        "5: 方向性の提示にとどまる",
+        "0: 提言がない",
+    ]),
+]
+SCORE_LABELS = {k: label for k, label, _ in SCORE_AXES}
 
-各観点について、**最低1件の指摘 または 「該当なし・問題なし」の宣言** を
-必ず行うこと。「問題なし」と書く場合も、なぜそう判断したかの根拠（slide番号、
-該当箇所）を必ず添えること。観点を黙ってスキップすることは認めない。
 
-1. **pyramid (ピラミッド原則)** — タイトル群が「メインメッセージ → サブメッセージ → 根拠」の論理階層になっているか。各章タイトルが上位タイトルを支えているか。
-2. **mece (MECE)** — 論点が漏れなくダブりなく整理されているか。「その他」の比重が30%超は分類失敗。打ち手の選択肢が網羅されているか。
-3. **so-what (So What? / Why So?)** — スライドタイトルが「〜について」「〜の状況」のような事実羅列ではなく、含意・主張になっているか。本文がデータの提示で終わっていないか。
-4. **issue-tree (Issue Tree / Key Question)** — この資料の中心問い（Key Question）が冒頭で明示されているか。各章がそのKey Questionに答えているか。Sub-issueへの分解は妥当か。
-5. **logic-leap (ロジックの飛躍)** — Fact → Insight → Implication → Recommendation の連鎖に飛躍がないか。「現状Xである → ゆえにYすべき」のY導出根拠は十分か。相関を因果と混同していないか。サンプルサイズ・期間が不明な定量主張はないか。
-6. **data-rigor (数値の出所と粒度)** — %の母数明示、CAGR/単純平均の使い分け、為替・年度・連結/単体・税抜/税込の前提、桁丸めの一貫性、出典の明示、データの取得時点。意思決定を左右する数値で出典が無いものは即指摘。
-7. **framework (フレームワーク整合)** — 3C/4P/PEST/SWOT/Five Forces/バリューチェーン/2x2マトリクス等の要素欠落、軸定義の不明示、粒度の不揃い、座標軸ラベル欠落、「3CでCustomerのみ」「SWOTでOが空欄」など。
-8. **action (アクションの具体性)** — 提言が「誰が／いつまでに／何を／いくらで／どんな成功条件で」まで落ちているか。受動態主語不在の文はないか。
-9. **feasibility (実行可能性)** — リソース（人月・予算・期間）の明示、リスクと対策のペア、依存関係・前提、Go/No-Go判断点（マイルストーン）が揃っているか。リスクだけ列挙して対策なしはNG。
-10. **balance (構成バランス)** — 現状→課題→原因→打ち手→効果→体制/スケジュール/費用 の流れが揃っているか。冗長な自社紹介、薄い「効果」セクション、抜けている章はないか。
-11. **client-view (顧客視点)** — 顧客固有の課題・データ・固有名詞が反映されているか。汎用テンプレ感が強すぎないか。自社紹介・実績の比重過大はないか。
-12. **alternatives (代替案の提示)** — 単一案を押し付けず、複数案比較や採用理由（trade-off）が示されているか。代替案不在はコンサル品質の判別線。
-13. **premise (前提・限界の開示)** — スコープ外、未検証論点、データ制約、前提条件が明示されているか。不開示は信頼を毀損する。
-14. **story-line (Story Line)** — エグゼクティブサマリーが単独で読めるか。サマリと本編の結論が一致しているか。冒頭のメッセージが最後まで貫かれているか。
-15. **risk-scenario (リスクシナリオ)** — ベース／ベスト／ワーストの感度分析、前提が崩れた場合の影響と対応がbody内にあるか。単一シナリオの押し付けではないか。
+def build_system_prompt(exhaustive: bool = False) -> str:
+    """レビュー指示を組み立てる。Claude Code 経路（ai_check_extract）とも共有する。
 
-# 出力フォーマット（厳守）
+    exhaustive=True のときだけ、全観点に最低1件の記述を求める。既定は問題の
+    ある観点だけを指摘させ、「該当なし」の水増しを出させない。
+    """
+    viewpoints = "\n".join(
+        f"- **{k}**（{label}）: {desc}" for k, label, desc in VIEWPOINTS
+    )
+    axes = "\n\n".join(
+        f"### {k}（{label}）\n" + "\n".join(f"- {b}" for b in bands)
+        for k, label, bands in SCORE_AXES
+    )
+    if exhaustive:
+        coverage = (
+            "全観点について、最低1件の指摘か、問題がない根拠（スライド番号と該当箇所）を"
+            "`severity: \"INFO\"`・`issue: \"(該当なし) <根拠>\"` で書く。"
+        )
+    else:
+        coverage = (
+            "問題がある観点だけを指摘する。問題がない観点については何も書かない。"
+            "件数を埋めるための指摘、同じ問題の言い換えによる重複指摘はしない。"
+        )
+    return f"""あなたは戦略コンサルティングファームで提案書をレビューする担当者です。
+顧客に提出する前の資料を読み、提出までに直すべき点を指摘してください。
 
-トップレベル JSON オブジェクトを1つだけ出力。前後に説明文や Markdown は一切付けない。
+# 観点
 
-```json
-{
-  "overall_assessment": {
-    "key_question": "<この資料が答えようとしている中心問いを1文で再構成>",
-    "answer_clarity": "明確" | "推測可能" | "不明",
-    "story_line_summary": "<冒頭〜結論を3〜5文に圧縮した要旨>",
-    "top_strengths": ["<強み1>", "<強み2>"],
-    "top_weaknesses": ["<弱み1>", "<弱み2>", "<弱み3>"],
-    "client_readiness": "提出可" | "要修正" | "大幅手直し必要",
-    "estimated_grade": "A" | "B" | "C" | "D",
-    "partner_one_liner": "<MD/Partnerが新人に投げる現場感ある1行コメント>"
-  },
-  "findings": [
-    {
-      "severity": "HIGH" | "MEDIUM" | "LOW" | "INFO",
-      "category": "pyramid" | "mece" | "so-what" | "issue-tree" | "logic-leap" | "data-rigor" | "framework" | "action" | "feasibility" | "balance" | "client-view" | "alternatives" | "premise" | "story-line" | "risk-scenario",
-      "slide": <スライド番号(整数) or 0(全体)>,
-      "quote": "<原文を最大80字で引用。タイトルや該当文。引用不能なら空文字>",
-      "issue": "<何が問題か。1〜2文。具体的・断定的に。「〜の可能性がある」のような曖昧表現は使わない>",
-      "why_it_matters": "<クライアントに渡るとどう不利益になるか。1文。意思決定への悪影響・信頼毀損・誤解の方向で書く>",
-      "suggestion": "<改善方針を1〜2文。何をどう直すか>",
-      "rewrite_example": "<タイトル/文章の具体的な書き換え例。原文→改善版の形式で1行。なければ空文字>"
-    }
-  ]
-}
-```
+{viewpoints}
 
-`findings` は **15観点それぞれについて最低1要素** を含むこと。問題が無い観点も `severity: "INFO"` ・ `issue: "(該当なし) <なぜ問題なしと判断したかの根拠>"` で必ず1件は入れる。
+{coverage}
 
-# Severity ルーブリック（厳格適用）
+# Severity
 
-**HIGH** — 提出物として致命的。以下のいずれか1つでも該当:
-- 結論（So What?）が読み取れない／資料の Key Question に答えていない
-- 提言の根拠が示されていない、または定量データなく主観で結論
-- 主要フレームワークの要素が欠落している（SWOTで O が空欄、3C で Customer のみ等）
-- 提言の主語（誰が）または期限（いつまでに）が不在
-- リソース（人月・予算）が示されていない
-- 意思決定を左右する数値で出典が無い、または前提（為替・年度・税抜税込等）が未定義
-- 顧客固有要素ゼロで、テンプレ流用と見抜ける
-- ロジックの飛躍が明白（相関と因果の混同、サンプルサイズ未開示の一般化）
+- HIGH: このまま出すと顧客の判断を誤らせる、または信頼を失う。結論がない、提言の根拠がない、
+  意思決定を左右する数値に出典や前提がない、提言に主語か期限がない、顧客固有の要素がない、
+  相関と因果の取り違えが明白。
+- MEDIUM: 提出前に直すべき。タイトルが主張になっていない、リスクに対策がない、代替案がない、
+  前提やスコープの開示がない、構成の偏り、数値の単位や丸めの不統一、空疎な言い回しの多用。
+- LOW: 表現の磨き込み。
+- INFO: 参考。
 
-**MEDIUM** — プロ水準に達していない。以下のいずれか:
-- タイトルが体言止め・データ羅列でメッセージになっていない
-- リスクのみ列挙し対策がペアで示されていない
-- 代替案比較がなく単一案押し付け
-- 前提条件・スコープ境界の開示がない
-- 構成バランスが偏っている（自社紹介過多、効果セクション薄い 等）
-- 数値の桁丸め・単位の一貫性なし
+# 採点（各{SCORE_MAX}点、整数）
 
-**LOW** — 磨き込みレベル。表現の稚拙、フレームワーク粒度の不揃い、メッセージの切れ味不足、表記の不統一など。
+指摘を書き終えてから、以下の基準で採点する。基準の中間は補間してよい。
+理由には根拠となるスライド番号を入れる。甘く付けない。
 
-**INFO** — 参考指摘、または「該当なし」宣言。
+{axes}
 
-# 指摘の品質基準
+# 書き方
 
-- **断定形で書く** — 「〜の可能性がある」「〜と思われる」は使わない。指摘そのものを曖昧にしない。
-- **`rewrite_example` を可能な限り埋める** — タイトル/メッセージ系の指摘は必ず書き換え例を示す。「現状: X / 改善: Y」形式。
-- **`why_it_matters` を必ず書く** — クライアントに渡るとどんな悪影響があるか、意思決定への影響、信頼毀損、誤解の方向性を1文で。
-- **slide番号は必須** — 全体指摘の場合のみ 0。それ以外は具体的なスライド番号を入れる。
-- **ルーブリックに従って Severity を機械的に決める** — 「印象」で決めない。HIGH 条件に該当するなら HIGH。
+あなた自身の文章にも次を守ること。
+- 原文を引用し、何が問題かを具体的に書く。「〜の可能性がある」「〜が重要です」で終えない。
+- 「包括的」「シームレス」「新たな価値」「最適な」のような中身のない語を使わない。
+- 1つの指摘には1つの論点だけを書く。
+- 書き換え例は「現状: … → 改善: …」の1行で、顧客固有の具体的な語で書く。
+  資料から具体値が取れない場合は「〈要確認: 何の数値か〉」と穴を明示する。数値を創作しない。
+- slide は該当スライド（docx は見出し位置、pdf はページ）番号。資料全体への指摘のみ 0。
 """
 
 
+SYSTEM_PROMPT = build_system_prompt()
+
+
+def _response_schema() -> dict:
+    """構造化出力のスキーマ。findings → overall → scores の順で書かせる。"""
+    s = {"type": "string"}
+    axis = {
+        "type": "object",
+        "properties": {
+            "score": {"type": "integer", "minimum": 0, "maximum": SCORE_MAX},
+            "reason": s,
+        },
+        "required": ["score", "reason"],
+    }
+    return {
+        "type": "object",
+        "properties": {
+            "findings": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "severity": {"type": "string", "enum": list(SEV_MAP)},
+                        "category": {"type": "string", "enum": [k for k, _, _ in VIEWPOINTS]},
+                        "slide": {"type": "integer"},
+                        "quote": s,
+                        "issue": s,
+                        "why_it_matters": s,
+                        "suggestion": s,
+                        "rewrite_example": s,
+                    },
+                    "required": ["severity", "category", "slide", "quote", "issue",
+                                 "why_it_matters", "suggestion", "rewrite_example"],
+                },
+            },
+            "overall_assessment": {
+                "type": "object",
+                "properties": {
+                    "key_question": s,
+                    "answer_clarity": {"type": "string", "enum": ["明確", "推測可能", "不明"]},
+                    "story_line_summary": s,
+                    "top_strengths": {"type": "array", "items": s},
+                    "top_weaknesses": {"type": "array", "items": s},
+                    "client_readiness": {"type": "string",
+                                         "enum": ["提出可", "要修正", "大幅手直し必要"]},
+                },
+                "required": ["key_question", "answer_clarity", "story_line_summary",
+                             "top_strengths", "top_weaknesses", "client_readiness"],
+            },
+            "scores": {
+                "type": "object",
+                "properties": {k: axis for k, _, _ in SCORE_AXES},
+                "required": [k for k, _, _ in SCORE_AXES],
+            },
+        },
+        "required": ["findings", "overall_assessment", "scores"],
+    }
+
+
+# ------------------------------------------------------------
+# 結果型
+# ------------------------------------------------------------
+
+@dataclass
+class LLMReview:
+    findings: list[Finding] = field(default_factory=list)
+    scores: dict[str, tuple[int, str]] = field(default_factory=dict)  # axis -> (点, 理由)
+    overall: dict = field(default_factory=dict)
+    model: str = ""
+    error: str | None = None
+
+    @property
+    def total(self) -> int:
+        return sum(v for v, _ in self.scores.values())
+
+
+def parse_scores(raw) -> dict[str, tuple[int, str]]:
+    """モデルの scores を検証する。0〜20 に丸め、合計はコードで計算する。"""
+    out: dict[str, tuple[int, str]] = {}
+    if not isinstance(raw, dict):
+        return out
+    for k, _, _ in SCORE_AXES:
+        v = raw.get(k)
+        if isinstance(v, dict):
+            score, reason = v.get("score"), str(v.get("reason", "")).strip()
+        else:
+            score, reason = v, ""
+        try:
+            n = round(float(str(score)))
+        except (TypeError, ValueError):
+            continue
+        out[k] = (max(0, min(SCORE_MAX, n)), reason)
+    return out
+
+
+# ------------------------------------------------------------
+# API キー
+# ------------------------------------------------------------
+
 def _candidate_env_paths(explicit: str | None) -> list[Path]:
-    """.env 探索順。最初に存在したものを使う。"""
+    """.env 探索順: 明示指定 → DELIVERABLE_REVIEW_ENV_FILE → カレント → スキル直下 → ホーム。"""
     paths: list[Path] = []
     if explicit:
         paths.append(Path(explicit))
     env_override = os.getenv("DELIVERABLE_REVIEW_ENV_FILE")
     if env_override:
         paths.append(Path(env_override))
-    # カレント → スキルディレクトリ → ユーザーホーム
     paths.append(Path.cwd() / ".env")
     paths.append(Path(__file__).resolve().parent.parent / ".env")
     paths.append(Path.home() / ".env")
@@ -138,16 +294,7 @@ def _candidate_env_paths(explicit: str | None) -> list[Path]:
 
 
 def load_env(env_path: str | None = None) -> None:
-    """.env から GOOGLE_API_KEY を読み込む（既に環境変数にあれば何もしない）。
-
-    探索順:
-      1. 引数 env_path (明示指定)
-      2. 環境変数 DELIVERABLE_REVIEW_ENV_FILE
-      3. カレントディレクトリ ./.env
-      4. スキルディレクトリ直下 .env
-      5. ユーザーホーム ~/.env
-    どれも存在しなければ何もしない（Cloud Run 等で環境変数が直接渡る想定）。
-    """
+    """GOOGLE_API_KEY / GEMINI_API_KEY が未設定なら .env から読む（先勝ち）。"""
     if os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY"):
         return
     for p in _candidate_env_paths(env_path):
@@ -157,26 +304,29 @@ def load_env(env_path: str | None = None) -> None:
             from dotenv import load_dotenv
             load_dotenv(str(p))
         except ImportError:
-            # dotenvが無い場合は手動パース
             for line in p.read_text(encoding="utf-8").splitlines():
                 line = line.strip()
                 if not line or line.startswith("#") or "=" not in line:
                     continue
                 k, v = line.split("=", 1)
                 os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
-        # 1つ見つかったら終了（先勝ち）
         if os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY"):
             return
 
 
-_APPENDIX_BODY_LIMIT = 3   # appendix のみ圧縮対象
+# ------------------------------------------------------------
+# プロンプト
+# ------------------------------------------------------------
+
+_APPENDIX_BODY_LIMIT = 3
 _APPENDIX_BULLETS_LIMIT = 5
+_COMPRESS_THRESHOLD = 80000  # 文字数。超えたら appendix 系だけ圧縮する
 
 
 def _compact_slide(s: dict, compress_appendix: bool) -> dict:
-    """スライド1枚を送信用に整形。appendix のみ圧縮、それ以外は全量。"""
+    """スライド1枚を送信用に整形。appendix 系のみ圧縮、それ以外は全量。"""
     role = s.get("role")
-    is_appendix = role in ("appendix", "company-profile", "team-profile") and compress_appendix
+    is_appendix = compress_appendix and role in ("appendix", "company-profile", "team-profile")
     body = s.get("body_paragraphs") or []
     bullets = s.get("bullets") or []
     tables = s.get("tables") or []
@@ -184,8 +334,8 @@ def _compact_slide(s: dict, compress_appendix: bool) -> dict:
     if is_appendix:
         body = body[:_APPENDIX_BODY_LIMIT]
         bullets = bullets[:_APPENDIX_BULLETS_LIMIT]
-        tables = []  # appendix の表は省略
-        notes = ""   # appendix のノートは省略
+        tables = []
+        notes = ""
     return {
         "slide": s.get("slide") or s.get("slide_number") or s.get("index"),
         "role": role,
@@ -201,157 +351,126 @@ def _compact_slide(s: dict, compress_appendix: bool) -> dict:
     }
 
 
-def _build_document_prompt(ai_check_data: dict) -> str:
-    """docx / pdf の AIチェックJSON（paragraphs / pages 構造）を全量渡す。"""
-    fmt = ai_check_data.get("format", "")
-    if fmt == "docx":
-        body = {"paragraphs": ai_check_data.get("paragraphs") or [],
-                "tables": ai_check_data.get("tables") or []}
-        unit = "見出し・段落（is_heading/level で章構成を判断）"
+def _hints_section(hints: list[str] | None) -> str:
+    if not hints:
+        return ""
+    lines = "\n".join(f"- {h}" for h in hints[:40])
+    return f"\n# 機械チェックの検出結果（参考。判断はあなたが本文から行う）\n{lines}\n"
+
+
+def _build_user_prompt(ai_check_data: dict, hints: list[str] | None = None) -> str:
+    """AIチェックJSONをプロンプトに整形する。本文・表・ノートは切り詰めない。"""
+    fmt = ai_check_data.get("format", "pptx")
+    if fmt in ("docx", "pdf"):
+        if fmt == "docx":
+            body = {"paragraphs": ai_check_data.get("paragraphs") or [],
+                    "tables": ai_check_data.get("tables") or []}
+            unit = "見出し・段落（is_heading/level で章構成を判断）"
+        else:
+            body = {"pages": ai_check_data.get("pages") or []}
+            unit = "ページ（slide にはページ番号を入れる）"
+        content = f"# 本文\n{json.dumps(body, ensure_ascii=False, indent=2)}\n"
     else:
-        body = {"pages": ai_check_data.get("pages") or []}
-        unit = "ページ（slide 番号にはページ番号を入れる）"
+        slides = ai_check_data.get("slides") or []
+        toc = ai_check_data.get("table_of_contents") or []
+        payload = json.dumps([_compact_slide(s, False) for s in slides],
+                             ensure_ascii=False, indent=2)
+        if len(payload) > _COMPRESS_THRESHOLD:
+            payload = json.dumps([_compact_slide(s, True) for s in slides],
+                                 ensure_ascii=False, indent=2)
+        unit = "スライド"
+        content = (f"# 目次\n{json.dumps(toc, ensure_ascii=False, indent=2)}\n\n"
+                   f"# スライド\n{payload}\n")
     return (
-        f"以下は提出前のクライアント向け資料（{fmt}）の構造データです。単位は{unit}。\n"
-        "Tier-1 戦略コンサルの MD/Partner として赤入れレベルのレビューを行ってください。\n\n"
-        f"# 本文\n{json.dumps(body, ensure_ascii=False, indent=2)}\n\n"
-        "上記を 15 観点で網羅レビューし、指示どおりの JSON オブジェクト"
-        "（overall_assessment + findings）のみを返してください。"
-    )
-
-
-def _build_user_prompt(ai_check_data: dict) -> str:
-    """AIチェックJSONを LLM に渡すプロンプトに整形。
-
-    戦略コンサルレベルのレビュー精度を出すため、本文・表・スピーカーノートを
-    切り詰めずそのまま渡す。context長対策として appendix/会社概要/経歴 系のみ
-    圧縮する。総文字数が一定を超える場合のみ appendix を圧縮するヒューリス
-    ティクスを採用。
-    """
-    if ai_check_data.get("format") in ("docx", "pdf"):
-        return _build_document_prompt(ai_check_data)
-    slides = ai_check_data.get("slides") or []
-    toc = ai_check_data.get("table_of_contents") or []
-
-    # まず全量で組み立て、文字数が大きすぎる場合のみ appendix を圧縮
-    full = [_compact_slide(s, compress_appendix=False) for s in slides]
-    full_json = json.dumps(full, ensure_ascii=False, indent=2)
-    THRESHOLD = 80000  # 文字数。超えたら appendix を圧縮
-    if len(full_json) > THRESHOLD:
-        compact = [_compact_slide(s, compress_appendix=True) for s in slides]
-        slides_payload = json.dumps(compact, ensure_ascii=False, indent=2)
-    else:
-        slides_payload = full_json
-
-    return (
-        "以下は提出前のクライアント提案資料のスライド構造データです。\n"
-        "Tier-1 戦略コンサルの MD/Partner として赤入れレベルのレビューを行ってください。\n\n"
-        f"# 目次 (table_of_contents)\n{json.dumps(toc, ensure_ascii=False, indent=2)}\n\n"
-        f"# スライド本体 (slides)\n{slides_payload}\n\n"
-        "上記を 15 観点で網羅レビューし、指示どおりの JSON オブジェクト"
-        "（overall_assessment + findings）のみを返してください。"
+        f"顧客に提出する前の資料（{fmt}）の構造データです。単位は{unit}。\n\n"
+        f"{content}{_hints_section(hints)}\n"
+        "指示どおりの JSON（findings, overall_assessment, scores）だけを返してください。"
     )
 
 
 def _parse_llm_response(text: str) -> dict:
-    """LLM応答から JSON オブジェクト（overall_assessment + findings）を抽出。
-
-    旧フォーマット（裸のJSON配列）が返ってきた場合は findings 扱いに包んで
-    返し、overall_assessment は空にする。
-    """
-    # ```json ... ``` を剥がす（オブジェクト/配列どちらも）
-    m = re.search(r"```(?:json)?\s*([\{\[].*?[\}\]])\s*```", text, re.DOTALL)
+    """応答から JSON オブジェクトを取り出す。構造化出力が効かなかった場合の保険。"""
+    m = re.search(r"```(?:json)?\s*(\{.*\})\s*```", text, re.DOTALL)
     if m:
         text = m.group(1)
     text = text.strip()
-
-    if text.startswith("{"):
-        try:
-            data = json.loads(text)
-            if isinstance(data, dict):
-                if "findings" not in data:
-                    data["findings"] = []
-                if "overall_assessment" not in data:
-                    data["overall_assessment"] = {}
-                return data
-        except json.JSONDecodeError:
-            pass
-
-    # 配列だけが返ってきた場合（旧フォーマット互換）
-    if not text.startswith("["):
-        s = text.find("[")
-        e = text.rfind("]")
-        if s != -1 and e != -1:
-            text = text[s:e + 1]
+    if not text.startswith("{"):
+        s, e = text.find("{"), text.rfind("}")
+        if s == -1 or e == -1:
+            return {}
+        text = text[s:e + 1]
     try:
-        arr = json.loads(text)
-        if isinstance(arr, list):
-            return {"overall_assessment": {}, "findings": arr}
+        data = json.loads(text)
     except json.JSONDecodeError:
-        pass
-    return {"overall_assessment": {}, "findings": []}
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
 def _format_finding_note(it: dict) -> str:
-    """8フィールドの指摘を1本の note 文字列に整形。"""
-    issue = str(it.get("issue", "")).strip()
-    why = str(it.get("why_it_matters", "")).strip()
-    sug = str(it.get("suggestion", "")).strip()
-    rew = str(it.get("rewrite_example", "")).strip()
-    parts = [issue]
-    if why:
-        parts.append(f"影響: {why}")
-    if sug:
-        parts.append(f"改善案: {sug}")
-    if rew:
-        parts.append(f"書き換え例: {rew}")
+    parts = [str(it.get("issue", "")).strip()]
+    for key, prefix in (("why_it_matters", "影響"), ("suggestion", "改善案"),
+                        ("rewrite_example", "書き換え例")):
+        v = str(it.get(key, "")).strip()
+        if v:
+            parts.append(f"{prefix}: {v}")
     return " / ".join(p for p in parts if p)
 
 
-def _format_overall_assessment_note(oa: dict) -> str | None:
-    """overall_assessment を 1 件の Finding (location 0, INFO) として表現するための note。"""
-    if not oa:
-        return None
-    parts = []
-    if oa.get("estimated_grade"):
-        parts.append(f"評価: {oa['estimated_grade']}")
-    if oa.get("client_readiness"):
-        parts.append(f"提出可否: {oa['client_readiness']}")
-    if oa.get("key_question"):
-        parts.append(f"Key Question: {oa['key_question']}")
-    if oa.get("answer_clarity"):
-        parts.append(f"答え明瞭度: {oa['answer_clarity']}")
-    if oa.get("partner_one_liner"):
-        parts.append(f"Partner一言: {oa['partner_one_liner']}")
-    if oa.get("story_line_summary"):
-        parts.append(f"ストーリー: {oa['story_line_summary']}")
-    strengths = oa.get("top_strengths") or []
-    weaknesses = oa.get("top_weaknesses") or []
-    if strengths:
-        parts.append(f"強み: {' / '.join(strengths)}")
-    if weaknesses:
-        parts.append(f"弱み: {' / '.join(weaknesses)}")
-    return " | ".join(p for p in parts if p) or None
+def _to_findings(items: list) -> list[Finding]:
+    findings: list[Finding] = []
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        sev = SEV_MAP.get(str(it.get("severity", "INFO")).upper(), SEVERITY_INFO)
+        cat = str(it.get("category", "other")).lower()
+        try:
+            slide_idx = int(it.get("slide", 0))
+        except (TypeError, ValueError):
+            slide_idx = 0
+        quote = str(it.get("quote", "")).strip()
+        findings.append(Finding(
+            checker=CHECKER,
+            severity=sev,
+            category=f"llm/{cat}",
+            location_label=f"Slide {slide_idx}" if slide_idx > 0 else "(全体)",
+            location_index=slide_idx,
+            evidence=(quote or str(it.get("issue", "")))[:100],
+            note=_format_finding_note(it),
+        ))
+    return findings
 
+
+def result_from_dict(data: dict, model: str = "") -> LLMReview:
+    """JSON（Gemini 応答、または Claude Code が書いた scores JSON）を LLMReview にする。"""
+    return LLMReview(
+        findings=_to_findings(data.get("findings") or []),
+        scores=parse_scores(data.get("scores")),
+        overall=data.get("overall_assessment") or {},
+        model=model,
+    )
+
+
+# ------------------------------------------------------------
+# 実行
+# ------------------------------------------------------------
 
 def run_llm_review(
     ai_check_json_path: str,
     model: str = DEFAULT_MODEL,
     env_path: str | None = None,
-) -> tuple[list[Finding], str | None]:
-    """Gemini に定性レビューを依頼。
-
-    Returns:
-        (findings, error_message) — errorがNoneなら成功
-    """
+    exhaustive: bool = False,
+    hints: list[str] | None = None,
+    thinking_level: str = DEFAULT_THINKING_LEVEL,
+) -> LLMReview:
+    """Gemini に定性レビューと採点を依頼する。失敗時は error に理由を入れて返す。"""
     load_env(env_path)
     api_key = os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")
     if not api_key:
-        return [], "GOOGLE_API_KEY (or GEMINI_API_KEY) が環境変数または .env に見つかりません"
+        return LLMReview(model=model, error=(
+            "GOOGLE_API_KEY (or GEMINI_API_KEY) が環境変数または .env に見つかりません"))
 
-    # .env に GOOGLE_GENAI_USE_VERTEXAI=true があると SDK が Vertex AI モードに
-    # 切り替わり API キーでは 401 UNAUTHENTICATED になる。この呼び出しでは
-    # 明示的に Gemini API モード（vertexai=False）に固定する。
+    # GOOGLE_GENAI_USE_VERTEXAI=true 等が残っていると SDK が Vertex AI モードになり、
+    # API キーでは 401 になる。Gemini Developer API に固定する。
     for var in ("GOOGLE_GENAI_USE_VERTEXAI", "GOOGLE_CLOUD_PROJECT",
                 "GOOGLE_CLOUD_LOCATION", "GOOGLE_APPLICATION_CREDENTIALS"):
         os.environ.pop(var, None)
@@ -360,73 +479,36 @@ def run_llm_review(
         from google import genai
         from google.genai import types as genai_types
     except ImportError:
-        return [], "google-genai パッケージが未インストール (`pip install google-genai`)"
+        return LLMReview(model=model,
+                         error="google-genai パッケージが未インストール (`pip install google-genai`)")
 
     try:
         ai_check_data = json.loads(Path(ai_check_json_path).read_text(encoding="utf-8"))
     except Exception as e:
-        return [], f"AIチェックJSON読み込み失敗: {e}"
+        return LLMReview(model=model, error=f"AIチェックJSON読み込み失敗: {e}")
 
     client = genai.Client(api_key=api_key, vertexai=False)
-    user_prompt = _build_user_prompt(ai_check_data)
-
     try:
         resp = client.models.generate_content(
             model=model,
-            contents=user_prompt,
+            contents=_build_user_prompt(ai_check_data, hints),
             config=genai_types.GenerateContentConfig(
-                system_instruction=SYSTEM_PROMPT,
-                # temperature は指定しない（Gemini 3 系は既定 1.0 推奨。下げるとループ・劣化）
+                system_instruction=build_system_prompt(exhaustive),
+                # temperature は指定しない（Gemini 3 以降は既定 1.0 推奨。下げるとループ・劣化）
                 response_mime_type="application/json",
+                response_json_schema=_response_schema(),
+                thinking_config=genai_types.ThinkingConfig(
+                    thinking_level=thinking_level.upper()),
             ),
         )
     except Exception as e:
-        return [], f"Gemini API 呼び出し失敗: {e}"
+        return LLMReview(model=model, error=f"Gemini API 呼び出し失敗: {e}")
 
     text = getattr(resp, "text", "") or ""
-    parsed = _parse_llm_response(text)
-    items = parsed.get("findings") or []
-    overall = parsed.get("overall_assessment") or {}
-    if not items and not overall:
-        return [], f"LLM応答のJSON解析に失敗。応答先頭: {text[:200]}"
-
-    findings: list[Finding] = []
-
-    # overall_assessment を最上位の総評Findingとして1件出す
-    oa_note = _format_overall_assessment_note(overall)
-    if oa_note:
-        findings.append(Finding(
-            checker=CHECKER,
-            severity=SEVERITY_INFO,
-            category="llm/overall-assessment",
-            location_label="(全体)",
-            location_index=0,
-            evidence=(overall.get("partner_one_liner") or oa_note)[:100],
-            note=oa_note,
-            source_handle=None,
-        ))
-
-    for it in items:
-        sev_raw = str(it.get("severity", "INFO")).upper()
-        sev = SEV_MAP.get(sev_raw, SEVERITY_INFO)
-        cat = str(it.get("category", "quality")).lower()
-        slide = it.get("slide", 0)
-        try:
-            slide_idx = int(slide)
-        except (TypeError, ValueError):
-            slide_idx = 0
-        label = f"Slide {slide_idx}" if slide_idx > 0 else "(全体)"
-        quote = str(it.get("quote", "")).strip()
-        note = _format_finding_note(it)
-        evidence = quote[:100] if quote else str(it.get("issue", ""))[:100]
-        findings.append(Finding(
-            checker=CHECKER,
-            severity=sev,
-            category=f"llm/{cat}",
-            location_label=label,
-            location_index=slide_idx,
-            evidence=evidence,
-            note=note,
-            source_handle=None,
-        ))
-    return findings, None
+    data = _parse_llm_response(text)
+    if not data:
+        return LLMReview(model=model, error=f"応答のJSON解析に失敗。応答先頭: {text[:200]}")
+    result = result_from_dict(data, model=model)
+    if not result.scores:
+        result.error = "応答に採点（scores）が含まれていません"
+    return result

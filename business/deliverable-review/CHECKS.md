@@ -1,6 +1,6 @@
 # Checks Catalog — deliverable-review
 
-10 チェッカー × 全カテゴリ × Severity 判定ルールのリファレンス。
+チェッカーごとのカテゴリと Severity 判定ルール。既定で実行するのは 1〜7 と 4b。8〜10 は既定 OFF（CLI は `--check-copyright` / `--check-urls` / `--check-claims` / `--all-checks`、Web UI はサイドバーの「オプション」）。
 実装は `scripts/*.py` を参照。戦略コンサル品質ルール（checker=`strategy`、CLI/Web UI とも既定ON、`--no-strategy` で無効化）は `scripts/strategy_checks.py` と SKILL.md を参照。
 
 **「場所」の単位**: pptx=スライド、pdf=ページ、docx=見出し（Heading/見出し スタイル）で区切ったセクション。見出しが無い docx は 10 段落ごとのブロック。出典判定・単位混在・敬体/常体混在などの「場所ごと」チェックはこの単位で行う。
@@ -13,6 +13,7 @@
 2. [内部コンテンツ](#2-内部コンテンツ-internal-content)
 3. [URL汚染](#3-url汚染-url-contamination)
 4. [AI生成痕跡](#4-ai生成痕跡-ai-trace)
+4b. [空疎な文章](#4b-空疎な文章-slop)
 5. [数値整合性](#5-数値整合性-numeric-integrity)
 6. [コンサル作法(文体)](#6-コンサル作法文体-consulting-style)
 7. [コンサル作法(体裁)](#7-コンサル作法体裁-consulting-layout)
@@ -127,6 +128,26 @@ ChatGPT/OpenAI, Claude/Anthropic, Perplexity, Gemini/Bard, Copilot/BingChat, Gro
 
 ---
 
+## 4b. 空疎な文章 (slop)
+
+**実装**: `scripts/patterns.py` → `find_slop`、`scripts/checkers.py` → `check_slop`
+
+ai-trace がチャット出力の貼り残しを拾うのに対し、こちらは AI 生成文に多い中身のない言い回しを拾う。1語ずつ報告すると指摘自体がノイズになるため、場所ごとに集計し、**3語以上かつ 200 文字あたり1語以上** のときだけ1件出す。
+
+| カテゴリ | 例 |
+|---|---|
+| `slop/buzzword` | 包括的、シームレス、革新的、画期的、多角的、新たな価値、価値創出、変革を加速、鍵を握る、寄り添う、羅針盤、ゲームチェンジャー、delve、holistic、seamless、game-changer |
+| `slop/stock-phrase` | 〜と言えるでしょう、〜ではないでしょうか、〜することが重要です（文末）、〜が期待されます、急速に変化する、今日のビジネス環境において、単なる〜ではなく、〜にとどまらず |
+| `slop/em-dash` | `—`（日本語資料では通常使わない） |
+
+カテゴリは場所内で最も多かった種類。Severity: 6語以上 MEDIUM、3〜5語 LOW。
+
+対象外にしている語: 「最適化」「実現」「推進」など業務文書で普通に使う語。「〜と思われる」「的な」「様々な」は consulting-style の曖昧表現で扱うので重複させない。
+
+どの会社にも当てはまる一般論かどうか（語彙に出ない SLOP）は、定性レビューの slop 観点とオリジナリティ指標で判定する。
+
+---
+
 ## 5. 数値整合性 (numeric-integrity)
 
 **実装**: `scripts/numeric_integrity.py`
@@ -225,6 +246,8 @@ slash-ymd (`2024/3/13`) / hyphen-ymd (`2024-3-13`) / ja-ymd (`2024年3月13日`)
 
 ## 8. 著作権リスク (copyright)
 
+既定 OFF（`--check-copyright`）。
+
 **実装**: `scripts/checkers.py` → `check_copyright`
 
 ### 検出カテゴリ
@@ -246,6 +269,8 @@ slash-ymd (`2024/3/13`) / hyphen-ymd (`2024-3-13`) / ja-ymd (`2024年3月13日`)
 
 ## 9. URL死活 (url-liveness)
 
+既定 OFF（`--check-urls`）。
+
 **実装**: `scripts/checkers.py` → `check_url_liveness`
 
 ### 動作
@@ -266,6 +291,8 @@ slash-ymd (`2024/3/13`) / hyphen-ymd (`2024-3-13`) / ja-ymd (`2024年3月13日`)
 ---
 
 ## 10. 検証要主張 (verifiable-claim)
+
+既定 OFF（`--check-claims`）。
 
 **実装**: `scripts/patterns.py` → `extract_verifiable_claims`
 

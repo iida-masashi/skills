@@ -54,7 +54,7 @@ GET /_stcore/health  → 200 "ok"  (267ms)
 
 ### Secret Manager (Gemini APIキー)
 
-Cloud Run ランタイムで `GOOGLE_API_KEY` 環境変数として Gemini 3.8 Flash 定性レビューに使用。
+Cloud Run ランタイムで `GOOGLE_API_KEY` 環境変数として Gemini 定性レビュー（既定モデル `gemini-helium`）に使用。無料枠のキーだと送信内容が Google の製品改善に使われるため、課金を有効にした Cloud プロジェクトのキーを使う。
 
 | 項目 | 値 |
 |---|---|

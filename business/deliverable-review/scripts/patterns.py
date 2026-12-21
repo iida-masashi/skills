@@ -173,6 +173,68 @@ def find_ai_traces(text: str):
 
 
 # ============================================================
+# SLOP: AI 生成文にありがちな空疎な語・決まり文句
+# ============================================================
+# ai-trace は「チャット出力の貼り残し」を拾う。こちらは貼り残しではなく、
+# 中身のない言い回しそのもの。1語単位ではなく場所ごとの密度で判定する
+# （checkers.check_slop）。「最適化」「実現」「推進」など業務文書で普通に
+# 使う語は入れない。style_checks の曖昧表現（〜と思われる／的な／様々な）
+# とも重複させない。
+
+SLOP_BUZZWORDS_JA = [
+    "包括的", "シームレス", "革新的", "画期的", "多角的", "多面的", "抜本的",
+    "ゲームチェンジャー", "パラダイムシフト", "唯一無二", "新時代", "次世代の",
+    "新たな価値", "価値創出", "価値を最大化", "可能性を最大限", "ポテンシャルを最大",
+    "変革を加速", "成長を加速", "原動力", "推進力", "鍵となる", "鍵を握る",
+    "重要な役割を果たす", "一翼を担う", "寄り添", "羅針盤", "道しるべ", "架け橋",
+    "未来を切り拓", "未来を創", "持続的な成長", "競争優位性を確立", "ダイナミック",
+    "エンパワー", "ベストプラクティス", "シナジーを創出", "ワンストップ",
+]
+
+SLOP_PHRASES_JA = [
+    re.compile(r"と言える(?:でしょう|だろう)"),
+    re.compile(r"ではないでしょうか"),
+    re.compile(r"(?:ことが)?(?:重要|不可欠|求められ)(?:です|である|となります|ています)[。]?$", re.MULTILINE),
+    re.compile(r"(?:が|も)期待されます"),
+    re.compile(r"(?:急速に|目まぐるしく)(?:変化|進化)する"),
+    re.compile(r"(?:今日|現代)の(?:ビジネス|市場)?環境において"),
+    re.compile(r"単なる[^。]{1,20}ではなく"),
+    re.compile(r"だけでなく[^。]{1,20}も"),
+    re.compile(r"にとどまらず"),
+    re.compile(r"(?:結論から言うと|一言で言えば|いかがでしたか)"),
+]
+
+SLOP_BUZZWORDS_EN = re.compile(
+    r"\b(?:delve|tapestry|holistic|seamless(?:ly)?|game[- ]changer|unlock(?:s|ing)? the|"
+    r"empower(?:s|ing)?|pivotal|ever[- ]evolving|fast[- ]paced|cutting[- ]edge|"
+    r"navigate the complexit|in today's|it'?s not just|synerg(?:y|ies|istic)|"
+    r"robust and scalable|best[- ]in[- ]class|world[- ]class|transformative)\b",
+    re.IGNORECASE,
+)
+
+# em dash（—）は AI 生成文で多用される。日本語資料では通常使わない。
+SLOP_DASH_RE = re.compile(r"—")
+
+
+def find_slop(text: str):
+    """Return list of (category, matched_string) tuples."""
+    hits = []
+    for w in SLOP_BUZZWORDS_JA:
+        start = text.find(w)
+        while start != -1:
+            hits.append(("buzzword", w))
+            start = text.find(w, start + len(w))
+    for p in SLOP_PHRASES_JA:
+        for m in p.finditer(text):
+            hits.append(("stock-phrase", m.group(0)))
+    for m in SLOP_BUZZWORDS_EN.finditer(text):
+        hits.append(("buzzword", m.group(0)))
+    for m in SLOP_DASH_RE.finditer(text):
+        hits.append(("em-dash", m.group(0)))
+    return hits
+
+
+# ============================================================
 # Citation / source markers (presence indicates "has source")
 # ============================================================
 

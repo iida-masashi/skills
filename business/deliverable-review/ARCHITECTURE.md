@@ -22,11 +22,11 @@
            │
            ▼
 ┌─────────────────────────────────────────┐
-│ checkers.run_all(doc, strategy=True)    │   基本10チェッカー + 戦略ルール10種を順次実行
+│ checkers.run_all(doc, checkers=...)     │   既定8チェッカー(+オプション3) + 戦略ルール
 └──────────┬──────────────────────────────┘
            │
            ▼
-     List[Finding]  ◄──── (Web UI: Gemini ON時) ── llm_review.run_llm_review()
+     List[Finding]  ◄──── (Gemini ON時) ────────── llm_review.run_llm_review() → LLMReview
        ├── checker: 識別子                                    ▲
        ├── severity: HIGH/MEDIUM/LOW/INFO                     │
        ├── category: サブ分類                                 │
@@ -40,6 +40,7 @@
      ▼           ▼         ▼                  ▼               │
   レポート    マーキング  サニタイズ    AIチェック JSON ──────┘
   _review.md  _marked     _sanitized    _aicheck.json (+ _aicheck_prompt.md)
+  _radar.svg
               .pptx/docx  .pptx/docx/   (Claude Code 自己レビュー / Gemini 入力)
                           pdf
 ```
@@ -48,18 +49,19 @@
 
 ### `review.py` — CLIエントリ
 
-- 引数解析 (`argparse`: `--skip-liveness`, `--out-dir`, `--sanitize`, `--ai-check-json`, `--no-strategy`, `--fail-on`)
+- 引数解析 (`argparse`: `--out-dir`, `--sanitize`, `--ai-check-json`, `--check-urls`/`--check-claims`/`--check-copyright`/`--all-checks`, `--no-strategy`, `--gemini`/`--model`/`--exhaustive`, `--fail-on`。`--skip-liveness` は互換のため受け付けるだけ)
 - 拡張子判定
 - 各フェーズの呼び出し順序制御
-- Markdownレポート生成（サマリ表、チェッカー別詳細）
+- Markdownレポート生成（採点表・総評、実行したチェッカーのサマリ表、未実行の一覧、チェッカー別詳細）
 - コンソールサマリ表示
 - 終了コード: `--fail-on LEVEL` 指定時に該当以上の指摘があれば 1、入力エラー・依存不足・サニタイズ結果破損は 2
 
 ### `webui/app.py` — Streamlit Web UI
 
 - `.pptx` / `.docx` / `.pdf` のブラウザアップロードと一時ファイル展開
-- サイドバーでのチェッカー個別 ON/OFF 制御（`url-liveness`, `metadata`, `copyright` は既定OFF）
-- ローカル戦略ルール (`strategy_checks`) と Gemini 3.8 Flash 定性レビュー (`llm_review`) の切り替え
+- サイドバーでのチェッカー個別 ON/OFF（オプション3種と `metadata` は既定OFF）。OFF のチェッカーは実行しない
+- Gemini レビューの ON/OFF、モデル選択、全観点言及の切り替え
+- 採点表とレーダーチャート（`score_chart.render_radar_svg` を data URI の img で表示）
 - `(file_hash, options)` をキーとした `st.session_state` キャッシュ（フィルタ変更時の再実行・API再呼び出しを防止）
 - Cloud Run 実行判定（環境変数 `K_SERVICE` の有無によるキャプション切り替え）
 - 重要度・チェッカー・スライド別のインタラクティブフィルタと、Markdownレポート / マーキング済みファイル / サニタイズ済みファイル / AIチェック JSON のダウンロード提供
@@ -87,16 +89,18 @@
 - `find_url_contamination(text)` → `[(category, match), ...]`
 - `extract_all_urls(text)` → `[url, ...]`
 - `find_ai_traces(text)` → `[(category, match), ...]`
+- `find_slop(text)` → `[(category, match), ...]`（buzzword / stock-phrase / em-dash）
 - `has_citation(text)` → `bool`
 - `extract_verifiable_claims(text)` → `[(category, match), ...]`
 - `LONG_TEXT_THRESHOLD = 100`
 
-### `checkers.py` — 基本5チェッカー + 統合
+### `checkers.py` — 基本チェッカー + 統合
 
 - `Finding` dataclass（全チェッカー共通の結果型）
 - Severity 定数 (`SEVERITY_HIGH` 等)
-- `check_url_contamination`, `check_ai_traces`, `check_copyright`, `check_url_liveness`, `check_verifiable_claims`
-- `run_all(doc, skip_liveness, strategy=True)` — 10 チェッカー + `strategy_checks` を順次呼ぶ（CLI・Web UI 共通）
+- `check_url_contamination`, `check_ai_traces`, `check_slop`, `check_copyright`, `check_url_liveness`, `check_verifiable_claims`
+- `DEFAULT_CHECKERS` / `OPTIONAL_CHECKERS` — 既定で実行する ID とオプションの ID
+- `run_all(doc, checkers=None, strategy=True, skip_liveness=False)` — 指定したチェッカーだけを実行（None なら既定）。未知の ID は ValueError
 
 ### `numeric_integrity.py` — 数値整合性
 
@@ -156,14 +160,22 @@ LLMを使わずに正規表現・文字数・構造カウントで高速判定�
 - `extract_structure_pptx`: 各スライドを role 分類（cover/agenda/company-profile/team-profile/problem/solution/benefit/schedule/team/pricing/conclusion/appendix/content）し、`body_paragraphs` / `bullets` / `tables` / `has_image` / `has_chart` / `speaker_notes` を JSON 化
 - `extract_structure_docx`: 見出し（Heading/見出しスタイル）単位でセクション分割し、セクションごとの本文段落 (`body_paragraphs`)・箇条書き・表 (`tables`) を抽出
 - `extract_structure_pdf`: ページ単位で本文テキスト (`body_paragraphs`) と表 (`tables`) を抽出
-- `write_prompt_hint`: Claude Code 等のエージェント向け 15 観点レビュー手順書 (`_aicheck_prompt.md`) を出力
+- `build_prompt_hint` / `write_prompt_hint`: Claude Code 等のエージェント向けレビュー・採点手順書 (`_aicheck_prompt.md`)
 
-### `llm_review.py` — Gemini 3.8 Flash 定性レビュー
+### `llm_review.py` — Gemini 定性レビューと採点
 
-Web UI（または直接呼び出し）から `_aicheck.json` を読み込み、`google-genai` SDK 経由で Gemini（既定 `gemini-3.8-flash`）に Tier-1 戦略コンサル MD/Partner 視点の定性レビューを実行させる（`checker="llm-review"`, `category="llm/*"`）:
-- **15観点の網羅レビュー**: `pyramid`, `mece`, `so-what`, `issue-tree`, `logic-leap`, `data-rigor`, `framework`, `action`, `feasibility`, `balance`, `client-view`, `alternatives`, `premise`, `story-line`, `risk-scenario`
-- **構造化 JSON 出力**: `response_mime_type="application/json"` で `overall_assessment`（Key Question、答え明瞭度、ストーリー要約、強み/弱み、提出可否、A〜D評価、Partner一言コメント）と各指摘の `findings`（`quote`, `issue`, `why_it_matters`, `suggestion`, `rewrite_example`）を取得
-- **認証・環境変数制御**: `GOOGLE_API_KEY` / `GEMINI_API_KEY` を環境変数または `.env`（`DELIVERABLE_REVIEW_ENV_FILE`、カレント、スキル直下、ホーム）から読み込み、`GOOGLE_GENAI_USE_VERTEXAI` 等を一時除外して `genai.Client(api_key=..., vertexai=False)` で呼び出す
+- `VIEWPOINTS`（16観点）、`SCORE_AXES`（5指標と 20/15/10/5/0 の基準）、`build_system_prompt(exhaustive)` が指示の単一ソース。`ai_check_extract.build_prompt_hint` も同じ関数を使う
+- `exhaustive=False`（既定）は問題のある観点だけを指摘させる。True で全観点に「該当なし」まで書かせる
+- `run_llm_review(json_path, model, exhaustive, hints)` → `LLMReview(findings, scores, overall, model, error)`。hints には機械チェックの SLOP 検出を渡す
+- 構造化出力: `response_json_schema`（findings → overall_assessment → scores の順。採点は指摘を書いた後）。`parse_scores` で 0〜20 に丸め、合計は `LLMReview.total` で計算する
+- モデル: 既定 `gemini-helium`（`DELIVERABLE_REVIEW_MODEL`）、thinking_level `medium`（`DELIVERABLE_REVIEW_THINKING`）、temperature は指定しない
+- API キー: `GOOGLE_API_KEY` / `GEMINI_API_KEY`、または `.env`。Vertex AI 用の環境変数は呼び出し前に除き、`genai.Client(api_key=..., vertexai=False)` で呼ぶ
+
+### `score_chart.py` — 採点表とレーダーチャート
+
+- `render_radar_svg(scores)` — 標準ライブラリだけで SVG を生成（描画ライブラリ不要）
+- `score_table_md(scores)` — レポート用の Markdown 表
+- CLI: `py scripts/score_chart.py <scores.json> <out.svg>`（Claude Code 経路で採点 JSON からチャートを作る）
 
 ### `markers.py` — レビュー用コピー生成
 
@@ -228,8 +240,8 @@ class Finding:
 
 2. **新しいチェッカーを追加**:
    - 新ファイル `scripts/my_check.py` を作成、`run_my_check(doc) -> List[Finding]` を実装
-   - `checkers.run_all` に `findings.extend(my_check.run_my_check(doc))` を追加
-   - `review.py` の `CHECKER_LABEL` と `CHECKER_ORDER` に追加
+   - `checkers.run_all` の `runners` に登録し、`DEFAULT_CHECKERS` か `OPTIONAL_CHECKERS` に ID を足す
+   - `review.py` の `CHECKER_LABEL` と `CHECKER_ORDER`、`webui/app.py` の `CHECKER_GROUPS` に追加
    - `SKILL.md` の Checks 表、`CHECKS.md` にセクション追加
 
 ### 新しい形式を追加（例: Excel .xlsx）
@@ -268,9 +280,9 @@ class Finding:
 | マーキング書き込み | O(slides) | 0.5〜2秒 |
 | サニタイズ + 再検証 | O(XMLパーツ数) | 0.5〜2秒 |
 | AIチェック JSON | O(shapes) | 0.5〜2秒 |
-| Gemini 3.8 Flash 定性レビュー（Web UI オプション） | O(トークン数) | 10〜25秒（1 APIコール） |
+| Gemini 定性レビュー・採点（`gemini-helium`） | O(トークン数) | 20〜60秒（1 APIコール） |
 
-ローカル処理のボトルネックは **URL死活**（スキップには `--skip-liveness` を使う）。Web UI で Gemini 定性レビューを有効にした場合は API 応答待ちが支配的となる。
+ローカル処理のボトルネックは URL死活（既定 OFF）。Web UI で Gemini 定性レビューを有効にした場合は API 応答待ちが支配的となる。
 
 ## 依存関係
 
@@ -283,7 +295,7 @@ class Finding:
 | `pypdf` | PDF サニタイズ（/Info・/Metadata 削除）| ≥ 6.21.0 |
 | `lxml` | OOXML サニタイズ（XML直接編集） | ≥ 6.1.3 |
 | `streamlit` | Web UI | ≥ 1.66.0 |
-| `google-genai` | Gemini 3.8 Flash 定性レビュー | ≥ 2.31.0 |
+| `google-genai` | Gemini 定性レビュー・採点 | ≥ 3.6.1 |
 | `python-dotenv` | `.env` からAPIキー読込 | ≥ 1.2.4 |
 
 Tesseract / OCR は **未導入**（画像化資料の扱いは別フェーズの検討事項）。
@@ -304,6 +316,7 @@ py -m pytest -q tests
 ```
 
 - `tests/test_smoke.py`: モジュール構成・CLI・戦略ルールのスモーク
+- `tests/test_refactor.py`: SLOP の検出/非検出、オプションチェッカー、採点の丸め、スキーマ順序、レーダーチャート
 - `tests/test_regressions.py`: 過去に見つかった不具合の再現テスト（docx サニタイズ破損、変更履歴受け入れでの本文消失、リンク先 utm、©フッター、全角括弧URL、表合計の誤検知、危険ワード、pptx コメントのスライド対応、docx/pdf の Gemini 送信内容 等）。誤検知・見落としを直すときはまずここに再現ケースを足す
 
 実際の提案書ファイルでの件数差分も併せて確認する（大きな件数変動があればパターン修正の副作用を疑う）。

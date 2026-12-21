@@ -1,7 +1,6 @@
 """Smoke tests for deliverable-review skill.
 
 これらのテストは外部API（Gemini）を叩きません。
-LLM レビューのテストは test_llm_review.py で別途行う。
 """
 from __future__ import annotations
 
@@ -304,7 +303,7 @@ def test_llm_review_missing_api_key(tmp_path, monkeypatch):
     j = tmp_path / "empty.json"
     j.write_text("{}", encoding="utf-8")
 
-    findings, err = llm_review.run_llm_review(str(j))
-    assert findings == []
-    assert err is not None
-    assert "API" in err or "KEY" in err.upper()
+    res = llm_review.run_llm_review(str(j))
+    assert res.findings == []
+    assert res.error is not None
+    assert "API" in res.error or "KEY" in res.error.upper()

@@ -1,7 +1,8 @@
-"""Five basic checkers for deliverable-review + run_all() orchestration.
+"""Basic checkers for deliverable-review + run_all() orchestration.
 
 Each checker consumes a Document and returns a list of Finding records.
 """
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from typing import Any
@@ -16,7 +17,7 @@ SEVERITY_INFO = "INFO"
 
 @dataclass
 class Finding:
-    checker: str                   # "url-contamination" | "ai-trace" | "copyright" | "url-liveness" | "verifiable-claim"
+    checker: str                   # checker ID (see DEFAULT_CHECKERS / OPTIONAL_CHECKERS)
     severity: str                  # HIGH | MEDIUM | LOW | INFO
     category: str                  # sub-category within checker
     location_label: str
@@ -221,28 +222,97 @@ def check_verifiable_claims(doc) -> list[Finding]:
 
 
 # ------------------------------------------------------------
+# 6. SLOP (generic AI-style prose)
+# ------------------------------------------------------------
+
+SLOP_MIN_HITS = 3          # 1つの場所で3語以上
+SLOP_CHARS_PER_HIT = 200   # かつ 200文字あたり1語以上の密度
+SLOP_MEDIUM_HITS = 6
+
+
+def check_slop(doc) -> list[Finding]:
+    """空疎な決まり文句・バズワードの密度が高い場所を指摘する。
+
+    1語ずつ報告すると指摘自体がノイズになるため、場所（スライド/ページ/
+    セクション）単位で密度が閾値を超えたときだけ1件出す。
+    """
+    findings = []
+    for loc_idx, text in doc.location_text.items():
+        hits = P.find_slop(text)
+        if len(hits) < SLOP_MIN_HITS:
+            continue
+        if len(hits) * SLOP_CHARS_PER_HIT < len(text):
+            continue
+        label = doc.location_flags.get(loc_idx, {}).get("label", f"Loc {loc_idx}")
+        words = list(dict.fromkeys(m for _, m in hits))
+        findings.append(Finding(
+            checker="slop",
+            severity=SEVERITY_MEDIUM if len(hits) >= SLOP_MEDIUM_HITS else SEVERITY_LOW,
+            category="slop/" + Counter(c for c, _ in hits).most_common(1)[0][0],
+            location_label=label,
+            location_index=loc_idx,
+            evidence=f"{len(hits)}件: " + " / ".join(words[:8]),
+            note="中身のない決まり文句が多い。主語・数値・顧客固有の事実に置き換える。",
+        ))
+    return findings
+
+
+# ------------------------------------------------------------
 # Orchestration
 # ------------------------------------------------------------
 
-def run_all(doc, skip_liveness: bool = False, strategy: bool = True) -> list[Finding]:
+# 既定で実行するチェッカー（CLI・Web UI 共通）
+DEFAULT_CHECKERS = (
+    "metadata",
+    "internal-content",
+    "url-contamination",
+    "ai-trace",
+    "slop",
+    "numeric-integrity",
+    "consulting-style",
+    "consulting-layout",
+)
+# 指摘の大半がノイズになりやすい、または外部通信するため既定OFF
+OPTIONAL_CHECKERS = ("copyright", "url-liveness", "verifiable-claim")
+
+
+def run_all(doc, checkers=None, strategy: bool = True,
+            skip_liveness: bool = False) -> list[Finding]:
+    """チェッカーを実行する。
+
+    checkers: 実行するチェッカーIDの集合。None なら DEFAULT_CHECKERS。
+    skip_liveness: True なら url-liveness を checkers に含めても実行しない。
+    """
     import internal_content
     import layout_checks
     import metadata as metadata_mod
     import numeric_integrity
     import style_checks
 
+    runners = {
+        "metadata": metadata_mod.check_metadata,
+        "internal-content": internal_content.run_internal_content,
+        "url-contamination": check_url_contamination,
+        "ai-trace": check_ai_traces,
+        "slop": check_slop,
+        "numeric-integrity": numeric_integrity.run_numeric_integrity,
+        "consulting-style": style_checks.run_style_checks,
+        "consulting-layout": layout_checks.run_layout_checks,
+        "copyright": check_copyright,
+        "url-liveness": check_url_liveness,
+        "verifiable-claim": check_verifiable_claims,
+    }
+    enabled = set(DEFAULT_CHECKERS if checkers is None else checkers)
+    unknown = enabled - runners.keys()
+    if unknown:
+        raise ValueError(f"unknown checker: {sorted(unknown)}")
+    if skip_liveness:
+        enabled.discard("url-liveness")
+
     findings = []
-    findings.extend(check_url_contamination(doc))
-    findings.extend(check_ai_traces(doc))
-    findings.extend(check_copyright(doc))
-    if not skip_liveness:
-        findings.extend(check_url_liveness(doc))
-    findings.extend(check_verifiable_claims(doc))
-    findings.extend(numeric_integrity.run_numeric_integrity(doc))
-    findings.extend(metadata_mod.check_metadata(doc))
-    findings.extend(internal_content.run_internal_content(doc))
-    findings.extend(style_checks.run_style_checks(doc))
-    findings.extend(layout_checks.run_layout_checks(doc))
+    for name, run in runners.items():
+        if name in enabled:
+            findings.extend(run(doc))
     if strategy:
         import strategy_checks
         findings.extend(strategy_checks.run_strategy_checks(doc))

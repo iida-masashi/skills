@@ -201,109 +201,72 @@ def write_ai_check_json(path: str, out_path: str) -> None:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
 
-def _load_strategic_review_prompt() -> str:
-    """戦略レビュー用 SYSTEM_PROMPT を llm_review から取り込む（単一ソース）。
-
-    llm_review.py がインポートに失敗する場合（依存欠落等）はフォールバック
-    テキストを返す。
-    """
-    try:
-        from llm_review import SYSTEM_PROMPT
-        return SYSTEM_PROMPT
-    except Exception:
-        return (
-            "（llm_review.SYSTEM_PROMPT のインポートに失敗しました。"
-            "scripts/llm_review.py の SYSTEM_PROMPT を直接参照してください。）"
-        )
-
-
 _CLAUDE_CODE_ADDENDUM = """\
 
-# Claude Code 向け追加指示（このスキルから呼ばれた場合）
+# Claude Code で実行する場合
 
-あなたは外部 LLM API ではなく Claude Code 内蔵のレビュアーとして動作しています。
-以下のルールに従ってください:
+外部 API は呼ばない（`llm_review.py` は実行しない）。Claude 自身がレビューする。
 
 ## 入力
-同フォルダ内の `*_aicheck.json` を `Read` ツールで読み込み、全量見ること（要約しない）。
-`format` によって構造が異なる:
+同じフォルダの `*_aicheck.json` を `Read` で全量読む（要約しない）。`format` で構造が違う:
 - `pptx`: `slides[*]`（title/body_paragraphs/bullets/tables/speaker_notes）と `table_of_contents`
-- `docx`: `paragraphs[*]`（is_heading/level で章構成）と `tables`。「Slide」は見出し/段落位置で読み替える
-- `pdf`: `pages[*]`（text/tables）。「Slide」はページ番号で読み替える
+- `docx`: `paragraphs[*]`（is_heading/level で章構成）と `tables`。slide は見出し位置で読み替える
+- `pdf`: `pages[*]`。slide はページ番号で読み替える
+
+JSON にない情報は使わない。判断できない点は「判断不能」と書く。
 
 ## 出力
-レビュー結果は `*_aicheck_review.md` として書き出すこと。フォーマットは
-SYSTEM_PROMPT の JSON ではなく、人間が読みやすい Markdown:
+1. `*_aicheck_review.md` を次の形式で書く（JSON ではなく Markdown）:
 
 ```markdown
-# 戦略レビュー（Tier-1 MD/Partner視点）
+# 定性レビュー
+
+## 採点（各20点・計100点）
+| 指標 | 点 | 理由 |
+|---|---:|---|
+| MECE | 14/20 | Slide 5 の打ち手3案は… |
+| ロジック | … | … |
+| オリジナリティ | … | … |
+| 示唆（So What） | … | … |
+| 具体性・実行可能性 | … | … |
+| **合計** | **…/100** | |
 
 ## 総評
-- **評価**: A / B / C / D
-- **提出可否**: 提出可 / 要修正 / 大幅手直し必要
-- **Key Question**: <この資料が答えようとしている中心問い>
-- **答え明瞭度**: 明確 / 推測可能 / 不明
-- **ストーリー要旨**: <冒頭〜結論を3〜5文に圧縮>
-- **強み (Top 2)**: ...
-- **弱み (Top 3)**: ...
-- **Partner一言**: <現場感ある1行コメント>
+- 提出可否: 提出可 / 要修正 / 大幅手直し必要
+- Key Question: <資料が答えようとしている問い>
+- 答えの明瞭さ: 明確 / 推測可能 / 不明
+- ストーリー要旨: <3〜5文>
+- 強み / 弱み: …
 
-## 観点別レビュー（15観点・全て言及）
+## 指摘
+### [HIGH] Slide 3 — so-what
+- 引用: 「…」
+- 指摘: …
+- 影響: …
+- 改善案: …
+- 書き換え例: 現状: … → 改善: …
 
-### 1. ピラミッド原則 (pyramid)
-- **Severity**: HIGH / MEDIUM / LOW / INFO
-- **Slide**: 該当スライド番号
-- **引用**: 「<原文を引用>」
-- **指摘**: <何が問題か。断定形>
-- **影響**: <クライアントに渡るとどう不利益か>
-- **改善案**: <どう直すか>
-- **書き換え例**: 現状「X」→ 改善「Y」
-
-（以下、mece / so-what / issue-tree / logic-leap / data-rigor / framework /
-action / feasibility / balance / client-view / alternatives / premise /
-story-line / risk-scenario の14観点を同形式で。問題のない観点も
-「該当なし: <根拠>」を必ず1行は書く。観点を黙ってスキップしないこと。）
-
-## 優先アクション (Top 5)
-1. 〔Slide N〕 <最も重要な修正>
-2. ...
+## 優先して直す5点
+1. Slide N: …
 ```
 
-## 品質基準
-- 指摘は断定形で書く。「〜の可能性がある」「〜と思われる」は使わない。
-- 各指摘には**スライド番号と原文引用**を必ず添える。
-- 書き換え例（現状→改善）をタイトル/メッセージ系の指摘では必ず示す。
-- Severity は SYSTEM_PROMPT のルーブリックに従って機械的に決める。
-
-## 禁止事項
-- 外部APIを呼ばない（`llm_review.py` を実行しない）。
-- JSON 内の情報以外は使わない。推測の域を出ない場合は「判断不能」と明記。
+2. 採点を `*_scores.json`（`{"scores": {"mece": {"score": 14, "reason": "..."}, ...}}`、
+   キーは mece / logic / originality / insight / actionability）に書き、
+   `py scripts/score_chart.py <stem>_scores.json <stem>_radar.svg` でレーダーチャートを作る。
 """
 
 
-AI_CHECK_PROMPT_TEMPLATE = (
-    "# AIチェック 定性レビュー指示（戦略コンサル品質）\n\n"
-    "この `*_aicheck.json` は、deliverable-review スキルが抽出した資料の構造データです。\n"
-    "Tier-1 戦略コンサルの MD/Partner として、以下の SYSTEM_PROMPT に従い"
-    "**赤入れレベルの厳しさ**で 15 観点の定性レビューを行ってください。\n\n"
-    "---\n\n"
-    "# SYSTEM_PROMPT（llm_review.py と完全同一・単一ソース）\n\n"
-    + _load_strategic_review_prompt()
-    + _CLAUDE_CODE_ADDENDUM
-)
-
-
-def write_prompt_hint(out_path: str) -> None:
-    # 動的に最新の SYSTEM_PROMPT を取り込んで書き出す（モジュール import 時の
-    # キャッシュではなく、書き出すたびに最新化する）
-    template = (
-        "# AIチェック 定性レビュー指示（戦略コンサル品質）\n\n"
-        "この `*_aicheck.json` は、deliverable-review スキルが抽出した資料の構造データです。\n"
-        "Tier-1 戦略コンサルの MD/Partner として、以下の SYSTEM_PROMPT に従い"
-        "**赤入れレベルの厳しさ**で 15 観点の定性レビューを行ってください。\n\n"
-        "---\n\n"
-        "# SYSTEM_PROMPT（llm_review.py と完全同一・単一ソース）\n\n"
-        + _load_strategic_review_prompt()
+def build_prompt_hint(exhaustive: bool = False) -> str:
+    """Claude Code 等のエージェント向けレビュー手順書。指示本文は llm_review と共有する。"""
+    from llm_review import build_system_prompt
+    return (
+        "# AIチェック 定性レビュー手順\n\n"
+        "`*_aicheck.json` は deliverable-review が抽出した資料の構造データです。"
+        "以下の指示でレビューと採点を行ってください。\n\n---\n\n"
+        + build_system_prompt(exhaustive)
         + _CLAUDE_CODE_ADDENDUM
     )
-    Path(out_path).write_text(template, encoding="utf-8")
+
+
+def write_prompt_hint(out_path: str, exhaustive: bool = False) -> None:
+    Path(out_path).write_text(build_prompt_hint(exhaustive), encoding="utf-8")
