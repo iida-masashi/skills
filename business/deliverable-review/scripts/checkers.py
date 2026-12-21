@@ -73,7 +73,7 @@ def check_ai_traces(doc) -> list[Finding]:
                 location_label=u.location_label,
                 location_index=u.location_index,
                 evidence=evidence[:200],
-                note="AI生成物の貼り付け痕跡の可能性があります。",
+                note="AIの出力をそのまま貼った跡。削除するか書き直す。",
                 source_handle=u.source_handle,
             ))
     return findings
@@ -114,7 +114,7 @@ def check_copyright(doc) -> list[Finding]:
                 location_label=label,
                 location_index=loc_idx,
                 evidence="(image present)",
-                note="画像があるが、出典記載が見当たりません。自作・フリー素材でない場合は出典明記を検討してください。",
+                note="画像があるが、出典記載が見当たりません。自作・フリー素材でなければ出典を書く。",
             ))
         if flags.get("has_table") and not P.has_citation(text):
             findings.append(Finding(
@@ -124,7 +124,7 @@ def check_copyright(doc) -> list[Finding]:
                 location_label=label,
                 location_index=loc_idx,
                 evidence="(table present)",
-                note="表があるが、出典記載が見当たりません。データ引用の場合は出典明記を検討してください。",
+                note="表があるが、出典記載が見当たりません。引用データなら出典を書く。",
             ))
 
     return findings
@@ -174,7 +174,7 @@ def check_url_liveness(doc, timeout: float = 5.0, max_workers: int = 10) -> list
                         location_label=label,
                         location_index=idx,
                         evidence=url,
-                        note=f"URLに到達できません ({err})。ハルシネーションの可能性。",
+                        note=f"URLに到達できません ({err})。リンク切れか、存在しないURL。",
                         source_handle=handle,
                     ))
             elif status is not None and status >= 400:

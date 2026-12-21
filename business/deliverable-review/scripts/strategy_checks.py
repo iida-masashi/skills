@@ -79,7 +79,7 @@ def check_title_length(doc) -> list[Finding]:
                 location_label=f"Slide {idx}",
                 location_index=idx,
                 evidence=title[:80],
-                note=f"タイトルが{len(title)}文字。{TITLE_MAX_CHARS}文字以下にメッセージを凝縮することを推奨。",
+                note=f"タイトルが{len(title)}文字。{TITLE_MAX_CHARS}文字以下の1文に絞る。",
                 source_handle=None,
             ))
     return out
@@ -101,7 +101,7 @@ def check_title_multiple_sentences(doc) -> list[Finding]:
                 location_label=f"Slide {idx}",
                 location_index=idx,
                 evidence=title[:80],
-                note="タイトルに句点が複数。1スライド1メッセージを意識し、1文に凝縮することを推奨。",
+                note="タイトルに句点が複数。1文に絞る。",
                 source_handle=None,
             ))
     return out

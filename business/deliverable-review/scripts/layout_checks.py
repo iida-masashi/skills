@@ -157,7 +157,7 @@ def check_font_uniformity(doc) -> list[Finding]:
             location_label="File",
             location_index=0,
             evidence=f"ファイル全体で{len(total_fonts)}種類: {', '.join(sorted(total_fonts))[:200]}",
-            note="ファイル全体のフォント種類が多すぎます。テンプレート整備を検討してください。",
+            note="ファイル全体のフォント種類が多すぎます。テンプレートのフォントに揃える。",
         ))
     return findings
 

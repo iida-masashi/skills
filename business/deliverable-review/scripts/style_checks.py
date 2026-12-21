@@ -151,7 +151,7 @@ def check_term_inconsistency(doc) -> list[Finding]:
                 location_label=label,
                 location_index=first_loc,
                 evidence=" / ".join(parts),
-                note="同一資料内で表記が揺れています。統一を検討してください。",
+                note="同じ資料内で表記が揺れている。どちらかに揃える。",
             ))
 
     # Full/half-width digit mixing
@@ -224,7 +224,7 @@ def check_prohibited_expressions(doc) -> list[Finding]:
                     location_label=u.location_label,
                     location_index=u.location_index,
                     evidence=f"{label}: {m.group(0)}",
-                    note="景表法リスク表現。合理的根拠の提示が必要。断定を避けた表現に言い換えを検討してください。",
+                    note="景表法リスク表現。合理的根拠の提示が必要。根拠を示すか、言い換える。",
                     source_handle=u.source_handle,
                 ))
 
@@ -242,7 +242,7 @@ def check_prohibited_expressions(doc) -> list[Finding]:
                 location_label=label,
                 location_index=loc_idx,
                 evidence=f"{len(hits)}件: {', '.join(set(hits))[:120]}",
-                note="曖昧表現（〜と思われる/など/的な等）が多用されています。断定を検討してください。",
+                note="曖昧表現（〜と思われる/など/的な等）が多い。言い切るか、根拠を書く。",
             ))
     return findings
 
@@ -269,7 +269,7 @@ def check_honorific_mixing(doc) -> list[Finding]:
                 location_label=label,
                 location_index=loc_idx,
                 evidence=f"敬体 {keitai}件 / 常体 {jyoutai}件",
-                note="敬体（です/ます）と常体（だ/である）が混在しています。資料全体で統一を検討してください。",
+                note="敬体（です/ます）と常体（だ/である）が混在している。どちらかに揃える。",
             ))
     return findings
 
@@ -310,7 +310,7 @@ def check_date_format_mixing(doc) -> list[Finding]:
             location_label=label,
             location_index=first_loc,
             evidence=" / ".join(parts),
-            note=f"日付書式が {len(present)} 種類混在しています。統一を検討してください。",
+            note=f"日付書式が {len(present)} 種類混在している。1つに揃える。",
         )]
     return []
 

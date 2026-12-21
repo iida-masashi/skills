@@ -88,7 +88,7 @@ def check_unit_mixing(doc) -> list[Finding]:
                 location_label=label,
                 location_index=loc_idx,
                 evidence=", ".join(sorted(currency_present)),
-                note="同一スライド/ページ内で金額の単位が混在しています。統一を検討してください。",
+                note="同一スライド/ページ内で金額の単位が混在しています。どちらかに揃える。",
             ))
 
         # % と pp の混在
