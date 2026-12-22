@@ -225,3 +225,11 @@ def test_radar_wraps_long_labels():
     # どのテキストも上端より下に置く
     import re
     assert all(float(y) > 0 for y in re.findall(r'<text x="[\d.]+" y="([-\d.]+)"', svg))
+
+
+def test_webui_title_and_subtitle():
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(str(SKILL_ROOT / "webui" / "app.py"), default_timeout=30).run()
+    assert not at.exception
+    assert at.title[0].value == "Deliverable Review"
+    assert at.subheader[0].value == "SLOP Checker"

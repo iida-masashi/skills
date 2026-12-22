@@ -40,8 +40,9 @@ MIME = {
     ".pdf": "application/pdf",
 }
 
-st.set_page_config(page_title="Deliverable Review", layout="wide")
+st.set_page_config(page_title="Deliverable Review — SLOP Checker", layout="wide")
 st.title("Deliverable Review")
+st.subheader("SLOP Checker")
 
 _ON_CLOUD_RUN = bool(os.getenv("K_SERVICE"))
 st.caption(
