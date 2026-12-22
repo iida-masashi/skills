@@ -1,5 +1,5 @@
 name: deliverable-review
 title: deliverable-review
-description: "Pre-delivery self-check for consultant PowerPoint/Word/PDF deliverables: information leakage (metadata, hidden slides, notes, comments), AI traces and generic AI-style prose (slop), numeric consistency, consulting style, plus a qualitative review with a 5-axis score (MECE, logic, originality, so-what, actionability; 20 points each) and radar chart."
+description: "Pre-delivery self-check for consultant PowerPoint/Word/PDF deliverables: information leakage (metadata, hidden slides, notes, comments), AI traces and generic AI-style prose (slop), numeric consistency, consulting style, plus a qualitative review with a 5-axis score (logic incl. MECE, so-what, originality, actionability, non-slop writing; 20 points each) and radar chart."
 category: business
 include_in_prompt: false

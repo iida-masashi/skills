@@ -1,6 +1,6 @@
 ---
 name: deliverable-review
-description: "Pre-delivery self-check for consultant PowerPoint/Word/PDF deliverables: information leakage (metadata, hidden slides, notes, comments), AI traces and generic AI-style prose (slop), numeric consistency, consulting style, plus a qualitative review with a 5-axis score (MECE, logic, originality, so-what, actionability; 20 points each) and radar chart."
+description: "Pre-delivery self-check for consultant PowerPoint/Word/PDF deliverables: information leakage (metadata, hidden slides, notes, comments), AI traces and generic AI-style prose (slop), numeric consistency, consulting style, plus a qualitative review with a 5-axis score (logic incl. MECE, so-what, originality, actionability, non-slop writing; 20 points each) and radar chart."
 ---
 
 # deliverable-review
@@ -12,7 +12,7 @@ description: "Pre-delivery self-check for consultant PowerPoint/Word/PDF deliver
 - 「資料を顧客に出す前にチェックして」「デリバラブルをレビューして」
 - 「AIっぽさ／空疎な文章がないか見て」「`utm_source=chatgpt` が混じってないか」
 - 「表の合計が合っているか」「作成者情報やコメントを消して」
-- 「MECE・ロジック・オリジナリティで採点して」「ピラミッド原則/So What? でレビューして」
+- 「ロジック・オリジナリティ・SLOPっぽさで採点して」「ピラミッド原則/So What? でレビューして」
 - `/deliverable-review <ファイル>`
 
 ## チェック
@@ -27,7 +27,7 @@ description: "Pre-delivery self-check for consultant PowerPoint/Word/PDF deliver
 | ai-trace | チャット出力の貼り残し、knowledge cutoff 言及、Markdown残骸、絵文字過多 |
 | slop | 「包括的」「シームレス」「新たな価値を創出」「〜が重要です」等の空疎な語・決まり文句、em dash。場所ごとの密度で判定 |
 | numeric-integrity | 円グラフ合計、単位混在、表の行・列・小計 |
-| consulting-style | 体言止め、表記ゆれ、景表法リスク、曖昧表現、敬体/常体、日付書式、全半角 |
+| consulting-style | 体言止め、表記ゆれ、景表法リスク、曖昧表現、敬体/常体、日付書式、全半角、主語（誰が）のない提言文 |
 | consulting-layout | タイトル/ページ番号欠落、フォント過多、極小文字 |
 | strategy | タイトル長・曖昧タイトル・箇条書き過多・結論欠落・サマリー欠落・前提欠落 等 |
 
@@ -43,11 +43,11 @@ description: "Pre-delivery self-check for consultant PowerPoint/Word/PDF deliver
 
 | キー | 指標 |
 |---|---|
-| mece | MECE |
-| logic | ロジック |
-| originality | オリジナリティ（顧客固有性。汎用テンプレートや空疎な文章は減点） |
+| logic | 構造・ロジック（MECE を含む） |
 | insight | 示唆（So What） |
+| originality | オリジナリティ（内容の顧客固有性） |
 | actionability | 具体性・実行可能性 |
+| writing | 文章の具体性（非SLOP。主語・数値・固有名詞の有無、決まり文句） |
 
 観点・採点基準・指示文は `scripts/llm_review.py` の `VIEWPOINTS` / `SCORE_AXES` / `build_system_prompt()` が単一ソース。Gemini 経路と Claude Code 経路（`_aicheck_prompt.md`）で同じ指示を使う。
 

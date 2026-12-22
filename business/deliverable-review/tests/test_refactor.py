@@ -122,12 +122,13 @@ def test_schema_orders_findings_before_scores():
 
 
 def test_parse_scores_clamps_and_ignores_model_total():
-    raw = {"mece": {"score": 25, "reason": "a"}, "logic": {"score": -3, "reason": "b"},
+    raw = {"writing": {"score": 25, "reason": "a"}, "logic": {"score": -3, "reason": "b"},
            "originality": {"score": 12.6, "reason": "c"}, "insight": 10,
-           "actionability": {"score": "x"}, "total": 99}
+           "actionability": {"score": "x"}, "mece": 20, "total": 99}
     s = llm_review.parse_scores(raw)
-    assert s["mece"] == (20, "a")
+    assert s["writing"] == (20, "a")
     assert s["logic"] == (0, "b")
+    assert "mece" not in s  # 旧キーは無視
     assert s["originality"][0] == 13
     assert s["insight"] == (10, "")
     assert "actionability" not in s
@@ -177,3 +178,42 @@ def test_prompt_hint_shares_system_prompt(tmp_path):
     text = out.read_text(encoding="utf-8")
     assert llm_review.build_system_prompt() in text
     assert "score_chart.py" in text
+
+
+def test_score_axes_logic_absorbs_mece_and_writing_added():
+    keys = [k for k, _, _ in llm_review.SCORE_AXES]
+    assert keys == ["logic", "insight", "originality", "actionability", "writing"]
+    logic = {k: b for k, _, b in llm_review.SCORE_AXES}["logic"]
+    assert "漏れ" in logic[0] and "ダブり" in logic[0]
+    # 二重減点を避ける: originality の基準に文章の書き方（空疎な言い回し）を入れない
+    orig = " ".join({k: b for k, _, b in llm_review.SCORE_AXES}["originality"])
+    assert "言い回し" not in orig and "AI 生成文" not in orig
+
+
+# ------------------------------------------------------------
+# Missing subject (主語不明の提言文)
+# ------------------------------------------------------------
+
+def test_missing_subject_fires_on_agentless_action(tmp_path):
+    import style_checks
+    body = "物流拠点の統合を推進する。\n在庫を削減すべきである。\n2025年度売上は前年比12%減。"
+    doc = extractors.extract(str(_pptx(tmp_path, "打ち手", body)))
+    fs = style_checks.check_missing_subject(doc)
+    assert len(fs) == 1
+    assert fs[0].category == "missing-subject"
+    assert "2文" in fs[0].evidence and "物流拠点の統合を推進する" in fs[0].evidence
+
+
+def test_missing_subject_silent_when_subject_or_owner_present(tmp_path):
+    import style_checks
+    doc = extractors.extract(str(_pptx(tmp_path, "打ち手",
+                                       "SCM本部が2027年4月までに在庫を削減する。\n当社は統合を推進する。")))
+    assert style_checks.check_missing_subject(doc) == []
+    doc = extractors.extract(str(_pptx(tmp_path, "打ち手", "担当: SCM本部\n在庫を削減する必要がある。")))
+    assert style_checks.check_missing_subject(doc) == []
+
+
+def test_missing_subject_ignores_grammatical_ga():
+    import style_checks
+    # 「必要がある」の「が」は主語ではない
+    assert style_checks._action_sentences_without_subject("削減する必要がある。")

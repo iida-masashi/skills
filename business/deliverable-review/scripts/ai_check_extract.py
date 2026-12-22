@@ -224,11 +224,11 @@ JSON にない情報は使わない。判断できない点は「判断不能」
 ## 採点（各20点・計100点）
 | 指標 | 点 | 理由 |
 |---|---:|---|
-| MECE | 14/20 | Slide 5 の打ち手3案は… |
-| ロジック | … | … |
-| オリジナリティ | … | … |
+| 構造・ロジック | 14/20 | Slide 5 の打ち手3案は… |
 | 示唆（So What） | … | … |
+| オリジナリティ | … | … |
 | 具体性・実行可能性 | … | … |
+| 文章の具体性（非SLOP） | … | … |
 | **合計** | **…/100** | |
 
 ## 総評
@@ -250,8 +250,8 @@ JSON にない情報は使わない。判断できない点は「判断不能」
 1. Slide N: …
 ```
 
-2. 採点を `*_scores.json`（`{"scores": {"mece": {"score": 14, "reason": "..."}, ...}}`、
-   キーは mece / logic / originality / insight / actionability）に書き、
+2. 採点を `*_scores.json`（`{"scores": {"logic": {"score": 14, "reason": "..."}, ...}}`、
+   キーは logic / insight / originality / actionability / writing）に書き、
    `py scripts/score_chart.py <stem>_scores.json <stem>_radar.svg` でレーダーチャートを作る。
 """
 

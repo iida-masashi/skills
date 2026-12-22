@@ -4,8 +4,8 @@
 
 CLI（Claude Code が書いた採点 JSON から SVG を作る）:
     py scripts/score_chart.py <scores.json> <out.svg>
-scores.json は {"scores": {"mece": {"score": 14, "reason": "..."}, ...}} か
-{"mece": 14, ...} のどちらでもよい。
+scores.json は {"scores": {"logic": {"score": 14, "reason": "..."}, ...}} か
+{"logic": 14, ...} のどちらでもよい。
 """
 from __future__ import annotations
 

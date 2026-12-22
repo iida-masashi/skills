@@ -316,6 +316,70 @@ def check_date_format_mixing(doc) -> list[Finding]:
 
 
 # ============================================================
+# 6. Missing subject in action sentences (主語不明の提言文)
+# ============================================================
+
+# 提言・行動を表す文末。ここで終わる文だけを対象にする（事実の記述や体言止めは対象外）
+_ACTION_END_RE = re.compile(
+    r"(?:すべき(?:である|です|だ)?|する必要が(?:ある|あります)|を(?:推進|実施|強化|検討|推奨|導入|徹底|図|目指|行|進め)"
+    r"(?:する|します|る|ります|す|します|う|います|る)?|に取り組(?:む|みます))$"
+)
+# 「誰が」を示す語。部署・役職・社名表現
+_AGENT_RE = re.compile(
+    r"(?:当社|弊社|御社|貴社|同社|本部|事業部|部門|[^\s、。]{1,8}部|[^\s、。]{1,8}課|チーム|担当|責任者|"
+    r"経営層|経営陣|役員|社長|CEO|CxO|PMO|店舗|現場|顧客|各社|[^\s、。]{1,10}社)(?:は|が|では|として|主導で|主体で)"
+)
+# 一般的な主語マーカー（〈名詞〉は／が）。「必要がある」等の文法上の「が」は先に除く
+_SUBJECT_RE = re.compile(r"[一-龥ァ-ヶーA-Za-z0-9）)]{1,15}(?:は|が)[、,]?")
+_NOT_SUBJECT_RE = re.compile(r"(?:必要|可能性|こと|もの|傾向|余地|恐れ|おそれ)が")
+# 場所に担当・責任者の記載があれば、主語は文脈で示されているとみなす
+_OWNER_CONTEXT_RE = re.compile(r"(?:担当|責任者|主管|オーナー|体制|実施主体|Owner)\s*[:：]")
+
+_SENT_SPLIT_RE = re.compile(r"[。\n]+")
+
+
+def _action_sentences_without_subject(text: str) -> list[str]:
+    out = []
+    for sent in _SENT_SPLIT_RE.split(text):
+        sent = sent.strip(" 　・-•●")
+        if len(sent) < 6 or not _ACTION_END_RE.search(sent):
+            continue
+        if _AGENT_RE.search(sent):
+            continue
+        if _SUBJECT_RE.search(_NOT_SUBJECT_RE.sub("", sent)):
+            continue
+        out.append(sent)
+    return out
+
+
+def check_missing_subject(doc) -> list[Finding]:
+    """提言・行動の文で「誰が」が書かれていないものを、場所ごとに引用付きで出す。"""
+    findings = []
+    by_loc: dict[int, list] = {}
+    for u in doc.units:
+        if u.kind == "hyperlink":
+            continue
+        for sent in _action_sentences_without_subject(u.text):
+            by_loc.setdefault(u.location_index, []).append((u, sent))
+    for loc_idx, items in by_loc.items():
+        if _OWNER_CONTEXT_RE.search(doc.location_text.get(loc_idx, "")):
+            continue
+        label = doc.location_flags.get(loc_idx, {}).get("label", items[0][0].location_label)
+        quotes = list(dict.fromkeys(sent for _, sent in items))
+        findings.append(Finding(
+            checker="consulting-style",
+            severity=SEVERITY_LOW,
+            category="missing-subject",
+            location_label=label,
+            location_index=loc_idx,
+            evidence=f"{len(quotes)}文: " + " / ".join(f"「{q[:40]}」" for q in quotes[:3]),
+            note="提言・行動の文に「誰が」がない。担当の部署・役職を主語に書く（例: 「SCM本部は〜する」）。",
+            source_handle=items[0][0].source_handle,
+        ))
+    return findings
+
+
+# ============================================================
 # Entry
 # ============================================================
 
@@ -326,4 +390,5 @@ def run_style_checks(doc) -> list[Finding]:
     findings.extend(check_prohibited_expressions(doc))
     findings.extend(check_honorific_mixing(doc))
     findings.extend(check_date_format_mixing(doc))
+    findings.extend(check_missing_subject(doc))
     return findings
