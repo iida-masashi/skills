@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from llm_review import SCORE_AXES, SCORE_MAX, parse_scores
 
-_WIDTH = 520   # 左右に長いラベル（具体性・実行可能性）が収まる幅
+_WIDTH = 560   # 左右のラベル（2行に折った後の各行）が収まる幅
 _SIZE = 380    # 描画領域の高さ
 _CX = _WIDTH / 2
 _CENTER = _SIZE / 2
@@ -32,6 +32,12 @@ _FILL = "#2563eb"
 def _point(i: int, n: int, r: float) -> tuple[float, float]:
     angle = -math.pi / 2 + 2 * math.pi * i / n
     return _CX + r * math.cos(angle), _CENTER + r * math.sin(angle)
+
+
+def _label_lines(label: str) -> list[str]:
+    """「文章の具体性（非SLOP）」のような長いラベルを括弧の前で2行に折る。"""
+    head, sep, tail = label.partition("（")
+    return [head, sep + tail] if sep and head else [label]
 
 
 def _poly(points: list[tuple[float, float]]) -> str:
@@ -65,10 +71,14 @@ def render_radar_svg(scores: dict[str, tuple[int, str]]) -> str:
         x, y = _point(i, n, _RADIUS + 26)
         anchor = "middle" if abs(x - _CX) < 5 else ("start" if x > _CX else "end")
         score = scores.get(k, (0, ""))[0]
-        parts.append(f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}" font-size="12" '
-                     f'fill="{_INK}">{escape(label)}</text>')
-        parts.append(f'<text x="{x:.1f}" y="{y + 15:.1f}" text-anchor="{anchor}" font-size="12" '
-                     f'font-weight="bold" fill="{_INK}">{score}/{SCORE_MAX}</text>')
+        lines = _label_lines(label)
+        if y < _CENTER - _RADIUS:  # 真上のラベルはチャートに重ならないよう上へ伸ばす
+            y -= 15 * len(lines)
+        for j, line in enumerate(lines):
+            parts.append(f'<text x="{x:.1f}" y="{y + 15 * j:.1f}" text-anchor="{anchor}" '
+                         f'font-size="12" fill="{_INK}">{escape(line)}</text>')
+        parts.append(f'<text x="{x:.1f}" y="{y + 15 * len(lines):.1f}" text-anchor="{anchor}" '
+                     f'font-size="12" font-weight="bold" fill="{_INK}">{score}/{SCORE_MAX}</text>')
     parts.append(f'<text x="{_CX}" y="{_SIZE + 20}" text-anchor="middle" font-size="15" '
                  f'font-weight="bold" fill="{_INK}">合計 {total} / {SCORE_MAX * n}</text>')
     parts.append("</svg>")

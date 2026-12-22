@@ -217,3 +217,11 @@ def test_missing_subject_ignores_grammatical_ga():
     import style_checks
     # 「必要がある」の「が」は主語ではない
     assert style_checks._action_sentences_without_subject("削減する必要がある。")
+
+
+def test_radar_wraps_long_labels():
+    svg = score_chart.render_radar_svg({k: (10, "") for k, _, _ in llm_review.SCORE_AXES})
+    assert ">文章の具体性</text>" in svg and ">（非SLOP）</text>" in svg
+    # どのテキストも上端より下に置く
+    import re
+    assert all(float(y) > 0 for y in re.findall(r'<text x="[\d.]+" y="([-\d.]+)"', svg))
