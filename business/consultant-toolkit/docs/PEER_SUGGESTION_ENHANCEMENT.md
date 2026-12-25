@@ -321,7 +321,7 @@ Failed to fetch info for AAPL: 404 Client Error
 
 - [IMPLEMENTATION_HISTORY.md](./IMPLEMENTATION_HISTORY.md) - 実装履歴・Phase 4全体の改善内容
 - [README.md](../README.md) - プロジェクト概要
-- [config/industry_peers.json](../scripts/config/industry_peers.json) - 基本提案設定
+- [config/industry_peers.json](../libs/consultant_toolkit/config/industry_peers.json) - 基本提案設定
 
 ---
 

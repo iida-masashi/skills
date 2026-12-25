@@ -131,7 +131,7 @@ py -m mypy scripts webui
 ### 現在のデプロイ運用（モノレポ + Workload Identity Federation）
 
 このフォルダは共有スキル集リポジトリ（`iida-masashi/skills`、ローカル名 `claude-gemini-skills`）のサブフォルダとして管理されています。
-CI/CD ワークフローはリポジトリ直下の [`.github/workflows/deliverable-review-deploy.yml`](../.github/workflows/deliverable-review-deploy.yml) で定義されています。
+CI/CD ワークフローはリポジトリ直下の [`.github/workflows/deliverable-review-deploy.yml`](../../.github/workflows/deliverable-review-deploy.yml) で定義されています。
 
 - **トリガー**:
   - `main` ブランチへの push のうち `business/deliverable-review/**` または `.github/workflows/deliverable-review-deploy.yml` が変更されたとき
