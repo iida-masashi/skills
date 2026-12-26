@@ -15,7 +15,8 @@ description: 3Vault共通運用プレイブックと読み取り専用監査ツ�
 | 一括編集・分類移動・削除・長い判断リスト | `bulk_edit_safety` | `audit_links.py`、対象一覧ファイル、バックアップ |
 | CHANGELOGへ履歴を追記 | 本スキル | `~/workspace/skills/vault/vault_common_tools/scripts/append_changelog.py`（一時スクリプトを書かない） |
 | リンク・索引・README・未リンク資料の点検 | 本スキル | `audit_links.py`、`audit_publication.py` |
-| 公開範囲・同期・Push・公開確認 | `vault_push_safety` | `audit_publication.py` |
+| 公開範囲・同期・Push・公開確認 | `vault_push_safety`、`vault-publish` | `audit_publication.py` |
+| 公開サイトのSEO・description・トップページ正本 | `vault-publish`（SEO節） | 公開URL実取得、`site:` 検索 |
 | 文章推敲 | `yomiyasu`（目視のみ、付属スクリプトは本人確認後） | — |
 | 企業・人物・宗教・ソリューション調査 | 対象別テンプレートスキル | 表形式で項目を先に並べる |
 
