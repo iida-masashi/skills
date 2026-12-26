@@ -80,3 +80,18 @@ pushせず確認する場合は、各Vaultの `_work/_sync_to_quartz*.py` をdry
 - Search Consoleのログイン・2段階認証は本人の操作が要る。プロパティ追加・所有権確認実行・sitemap送信・誤プロパティ削除は、本人の指示があればブラウザで代行できる。
 - カスタムドメイン設定はvault側作業とは分けて提案する。Bing Webmaster Toolsは中止決定済みのため提案しない。
 - 資料（エビデンス）ページのnoindex化は2026-12-27に本人指示で3サイト共通実施済み。実装はgarden／cpg側Quartzコードのパス判定で行う（frontmatter一括付与はしない）：`quartz/components/Head.tsx` でslugが資料プレフィックス（religion・awaは `資料/`、cpgは `sources/`）で始まるページに `<meta name="robots" content="noindex, follow">` を出力し、`quartz/plugins/emitters/contentIndex.tsx` のsitemap・RSS生成から同プレフィックスを除外する。contentIndex.json（サイト内検索・グラフ）は従来どおり保持し、資料ページ自体は公開されたまま読める。専門ノート・トップ・ハブ・索引にnoindexが付かないことを公開URLで実物確認する。cpgはIP制限のため実装とデプロイsuccessまでの確認とし、実物確認できない旨を明記する。
+
+## Deploy高速化（2026-12-27本人指示）
+
+Quartzビルドの高速化は、cpgで実績のあるparseキャッシュ方式に揃える。独自方式にしない。
+
+| 項目 | 方式（cpg正本） |
+|---|---|
+| parseキャッシュ | 自作 `--parse-cache`（コンテンツハッシュで変換済みASTを復元。変更のないファイルは再変換しない）。actions/cacheのrestore／saveで引き継ぎ、キーはコード／設定ハッシュ＋commit SHA、restore-keys前方一致 |
+| concurrency | 1（parseキャッシュ対応経路） |
+| npmキャッシュ | setup-nodeに `cache: npm` |
+| 古いラン取消 | concurrency `cancel-in-progress: true`（最新mainだけをビルドする） |
+
+- 実測（2026-12-27）: cpgは入力約7,800件でデプロイ約2分。キャッシュなしのreligion／awa gardenは約5〜8分。差の主因は全件再変換である。
+- garden側Quartzコードへの移植は、content/配下を触らない例外作業として本人指示を受けて行う。1回目はキャッシュなしで遅く、2回目以降が本番のため、成否と所要時間は2回目で測る。
+- 資料ページを原典のまま配る方式（cpg `sources/` 型）はURL・検索・被リンクの仕様変更を伴うため、高速化とは分けて本人判断を仰ぐ。
