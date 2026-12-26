@@ -10,8 +10,8 @@ disable-model-invocation: false
 
 ## 鮮度の考え方
 
-- MCP サーバは、各ツールの呼び出しの前に差分チェックして自動更新する（5 秒おきにスロットル。変更なしなら約 0.2 秒、ノート 1 件の変更で約 0.3〜0.5 秒）。**通常、鮮度を気にする必要はない**
-- ただし起動直後の初回呼び出しは、未反映の変更が多いと差分リフレッシュに時間がかかる（実測: religion 20 秒前後、cpg 171 秒。索引が新鮮なら起動全体で 1.5〜3.3 秒）。大量編集の直後は、先に手動で差分更新を 1 回走らせておくと初回が速い
+- MCP サーバは、各ツールの呼び出しの前に差分チェックして自動更新する（既定30秒スロットル、`VAULT_REFRESH_THROTTLE` で変更可。2026-12-27高速化後は変更なしで3Vaultとも約0.3秒、ノート1件変更で約0.4秒）。**通常、鮮度を気にする必要はない**
+- ただし大量変更（例：変更168件・削除165件で23.2秒、FTS再投入とfacts更新が支配的）の直後は差分リフレッシュに時間がかかる。大量編集の直後は、先に手動で差分更新を1回走らせておくと初回が速い
 - 鮮度の手動確認: `vault_refresh.py` を引数なしで実行し、出力の `changed=`／`removed=` 件数を見る。0 件なら最新
 
 ## 差分更新と全件再構築の判断
@@ -54,7 +54,7 @@ venv は `~/workspace/vault-mcp-venv`（Python 3.12.3、`mcp` 2.3.0）。シス�
 ## 再構築・更新後の確認
 
 1. `vault_refresh.py` の出力行を確認する: `index: notes=… chunks=… links=… unresolved=… (changed=… removed=…) …s db=…MB`。前回値と比べて notes／links の急変、unresolved の急増がないか（unresolved の棚卸しは [[vault-kg-link-health]]）
-2. MCP のハンドシェイクを確認する: サーバを起動し、`initialize` → `tools/list` で 8 ツール（`search`／`outline`／`get_note`／`neighbors`／`backlinks`／`list_folder`／`facts`／`reindex`）が返ること
+2. MCP のハンドシェイクを確認する: サーバを起動し、`initialize` → `tools/list` で9ツール（`search`／`outline`／`get_note`／`neighbors`／`backlinks`／`list_folder`／`facts`／`reindex`／`status`）が返ること。`status` で索引鮮度と未解決リンク数（CHANGELOG除外）を確認する
 3. `search` を 1 回実行し、既知のノートが返ることを確認する
 
 ## 複数プロセス・環境変数
@@ -71,3 +71,19 @@ venv は `~/workspace/vault-mcp-venv`（Python 3.12.3、`mcp` 2.3.0）。シス�
 
 ## 共通作法との配線
 入口と使い分けは `vault-kg`、汎用の検索作法・更新運用は `md-index-mcp` を正本とする。本スキルには3Vault固有のscope、索引DB、MCP運用だけを置く。
+
+## 差分更新が遅いときの切り分け（2026-12-27高速化の学び）
+
+変更0件でも遅い場合は、更新本体ではなく集計・再判定の全走査を疑う。実測では変更0件でcpg 3.4秒・religion 2.7秒・awa 29.4秒だった。
+
+| 主因 | 対策（3Vault共通で実施済み） |
+|---|---|
+| 最終件数の `COUNT(*) FROM chunks` がFTS5全走査（冷えたキャッシュでawa約28〜37秒） | notesのchunk範囲合計で代替する |
+| 変更ノートのチャンク削除がFTS全走査（pathがUNINDEXED） | rowid範囲で削除する |
+| 解決済みリンク全件の再解決判定 | 削除分のみ再解決する（未解決の再解決は差分でも常に行う） |
+| `git ls-files` を複数回実行 | 1回に共用する |
+| MCP新規プロセスごとの再走査 | `meta.last_build` によるプロセス跨ぎスロットル |
+| SQLite既定設定 | PRAGMA（synchronous=NORMAL、cache 256MB、mmap 1GB） |
+
+- 計測は「変更0件」「1件変更」「大量変更」を分けて行い、冷えた／温まったキャッシュを区別する。大量変更時の残りはFTS再投入とfacts更新で、さらなる高速化は並列化・bigram生成最適化が候補。
+- MCP改善は3Vault共通で反映し、Vault固有差（サーバー名、一次資料フォルダ名、目次系判定）を保持する。変更後は実Vaultを変更しないテストとstdio実働確認（initialize→tools/list→tools/call）を行い、`KG_TOOLS.md` に仕様を記録する。機能不足時は直接検索へ戻る前にMCPへ読み取り専用で追加する。
