@@ -8,7 +8,7 @@ Claude Code と Gemini CLI の両方から共有して使う、自作エージ�
 
 | 分類フォルダ | 内容 | スキル数 |
 |---|---|---|
-| `vault/` | Obsidian Vault の操作・公開・検証、Vault向けの各種調査（企業・業界・市場・宗教文化など） | 25 |
+| `vault/` | Obsidian Vault の操作・公開・検証、Vault向けの各種調査（企業・業界・市場・宗教文化など） | 27 |
 | `business/` | コンサル業務ツール、提出物の自己点検、成果物（レポート・帳票・画面など）の現状整理 | 4 |
 | `dev/` | 開発・デプロイ・品質ゲート・Web検索・Anaplan連携・MD全文索引（MCP） | 8 |
 
@@ -31,6 +31,8 @@ Claude Code と Gemini CLI の両方から共有して使う、自作エージ�
 | [`vault-api`](./vault/vault-api/) | Obsidian Local REST API経由でVaultを直接操作（全文検索・読み取り・一覧・追記・見出し挿入・リネーム・削除）、または孤立ノート/薄ノート検出等のメンテナンスをしたいとき | Obsidian本体起動中＋Local REST APIプラグイン、PowerShell 7（`pwsh`、UTF-8対応）、`_secrets/obsidian.json`にAPIキー設定（孤立ノート/薄ノート検出等のメンテナンスツールはAPI不要、対象Vaultパスの指定が必要） |
 | [`essay-note-template`](./vault/essay-note-template/) | 神格論・氏族論・伝承等の論考型ノートを新規作成・整備したいとき（shrine-note-templateの論考版） | 特になし。検証はリンク・alias監査で行う |
 | [`religion-research`](./vault/religion-research/) | 宗教（天理教・その分派異端運動等）・食文化（郷土料理・儀礼食）・音楽（民族音楽・伝承歌謡）・土着の民族文化（親族制度・通過儀礼）を文化人類学的に調査し、宗教研究Vault（`religion-garden`）に構造化ノートを構築・維持したいとき | 特になし（指示書のみ、スクリプトは持たない）。領域別の詳細は`references/`配下（religion/food/music/ethnic-culture） |
+| [`magic-group-research`](./vault/magic-group-research/) | 現代の魔術団体（テレマ、黄金の夜明け、ウィッカ・ペイガン、混沌魔術、薔薇十字、神智学、左道・サタニズム等）の活動実態を日本・海外で調査し、religion-vaultに専門ノートを作成・維持したいとき（団体は18_魔術・オカルト系、人物は横断研究01_人物、総覧・史論は03_比較・史論・ハブ）。活動中／休止中／消滅／候補・未確認の判定、架空団体・自称系譜の区別、規模・法人格の扱いを含む | 特になし（指示書のみ）。`vault-research-common`、`anti_hallucination`と併用 |
+| [`grimoire-translation`](./vault/grimoire-translation/) | 海外の魔術書（グリモワール、魔術便覧、ヘルメス文書等）で公開・ダウンロードできるものをVaultに入れて和訳し、専門ノートを作成したいとき。PD判定、既存日本語訳の確認、底本書誌とPD根拠、機械翻訳と原文保持範囲、著作権存続資料のローカル保持を含む | 特になし（指示書のみ）。`vault-research-common`、`anti_hallucination`と併用 |
 | [`vault-kg-search`](./vault/vault-kg-search/) | 3 Vault のナレッジグラフ索引（SQLite＋MCP）でノートを探す・読むとき。search／outline／get_note／neighbors／backlinks／list_folder／facts の使い分け、scope の選択、MCP と grep の使い分け（実測根拠つき）、頻出語クエリの埋没・表記ゆれによる 0 件への対処 | 各 Vault の `_work/vault_mcp.py`（MCP サーバ常駐）。仕様の正本は `_work/KG_TOOLS.md` |
 | [`vault-kg-index-maintenance`](./vault/vault-kg-index-maintenance/) | KG 索引（`_work/.vault_index.db`）の鮮度確認、差分更新と全件再構築の判断・実行、再構築後の MCP ハンドシェイク確認をしたいとき。pull 同期時に `.git` と索引 DB をローカル専用として保持するルールを含む | Python 3.12+、`mcp` 2.x。この VM では専用 venv（`~/workspace/vault-mcp-venv`）と各スナップショットの空の `git init` が前提 |
 | [`vault-kg-link-health`](./vault/vault-kg-link-health/) | 未解決 wikilink を索引 DB から棚卸しし、本物のリンク切れと索引側の数え方（資料内文字列・添付の不在・解釈不具合）を切り分けて分類・対処したいとき。PR の validate チェックとの役割分担を含む | 最新の KG 索引（`links` テーブル）。読み取り用の sqlite3 |
