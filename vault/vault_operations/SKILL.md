@@ -29,6 +29,8 @@ python3 ~/workspace/skills/vault/vault_operations/tests/test_audits.py
 ```
 
 - 出力は候補一覧であり、判定ではない。各行の `reason` を読み、誤検出理由を報告に残す。
+- **CHANGELOG（`CHANGELOG_FactCheck.md`）内の未解決リンクは無視してよい（2026-12-26本人決定）。** 改訂履歴が旧ノート名・削除済みパス・統廃合前の配置を指すのは正常であり、修正対象・残件・未解決リンク増加の判定に含めない。`audit_links.py` はCHANGELOG発の未解決リンクをissuesから除外し、`ignored_changelog_unresolved` に件数だけ記録する。Vault MCP `status` も2026-12-26改善でCHANGELOG分を除外し、core/sources別内訳と同名・alias競合件数を併記する（除外したCHANGELOG分は件数だけ別掲）。
+- `audit_links.py` はリンク元からの相対パス（例: `images/page_0001.jpg`、`../Note`）が実在すれば解決済みとし、`resolved_relative` に件数を記録する（2026-12-26改善。awaの実在する相対画像埋め込み349件の誤検出を解消）。数え方は出現回数で、Vault MCP `status` の (src, raw) 単位とは違うため、両者の未解決件数を直接比較しない。
 - 未リンク資料は「削除候補」ではなく「内容精査候補」。削除は、どこからもリンクがなく、本文を読んで当該Vaultとまったく関係がない場合だけ（2026-12-20本人許可）。少しでも関係する可能性・判断が分かれる・証拠価値があるものは保持し、理由を記録する。
 - 履歴見出し監査は主題自体の歴史・沿革・制度変更履歴を誤検出する。本文に残すのは結果、CHANGELOGへ移すのは改訂履歴・作業過程だけ。
 - 公開監査は引用文字列のヒューリスティック。同期スクリプトのロジック、ビルダーのignore、デプロイ結果、公開URLは別々に確認する。

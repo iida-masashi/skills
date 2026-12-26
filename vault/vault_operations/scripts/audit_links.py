@@ -6,7 +6,7 @@ results are candidates only; deletion requires reading the content and
 confirming it is wholly unrelated (see SKILL.md).
 """
 from __future__ import annotations
-import argparse, json, os, re, sys
+import argparse, json, os, posixpath, re, sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -67,7 +67,7 @@ def main():
         by_stem[p.stem].append(rel); by_path[rel[:-3]]=rel
         text=p.read_bytes().decode("utf-8",errors="replace"); texts[rel]=text
         for a in aliases(text): by_alias[a].append(rel)
-    issues=[]; inbound=set(); total=0; fullpath=0
+    issues=[]; inbound=set(); total=0; fullpath=0; ignored_changelog_unresolved=0; resolved_relative=0
     for rel,text in texts.items():
         clean=INLINE_CODE_RE.sub("",FENCE_RE.sub("",text))
         for m in LINK_RE.finditer(clean):
@@ -82,7 +82,17 @@ def main():
                 target=target[:-3]
             if "/" in target: fullpath+=1
             resolved=None; ambiguous=[]
+            # リンク元ファイルからの相対パス（例: images/page_0001.jpg、../Note）が実在すれば解決済み。
+            # 2026-12-26改善: awaで実在する相対画像埋め込み349件が未解決に誤検出されていた。
+            rel_candidate=posixpath.normpath(posixpath.join(posixpath.dirname(rel),target))
+            if rel_candidate==".." or rel_candidate.startswith("../"):
+                rel_candidate=None  # Vault外へ出る相対パスは解決対象にしない
             if target in all_files: resolved=target
+            elif target+".md" in all_files: resolved=target+".md"
+            elif "/" in target and rel_candidate and rel_candidate!=target and rel_candidate in all_files:
+                resolved=rel_candidate; resolved_relative+=1
+            elif "/" in target and rel_candidate and rel_candidate!=target and rel_candidate+".md" in all_files:
+                resolved=rel_candidate+".md"; resolved_relative+=1
             elif "/" not in target and len(by_filename.get(target,[]))==1: resolved=by_filename[target][0]
             elif target in by_path: resolved=by_path[target]
             elif "/" not in target and len(by_stem.get(target,[]))==1: resolved=by_stem[target][0]
@@ -92,6 +102,10 @@ def main():
             if resolved: inbound.add(resolved)
             elif ambiguous:
                 issues.append({"kind":"ambiguous","file":rel,"line":line,"target":target,"candidates":ambiguous,"reason":"same basename/alias in multiple files; use full path only where needed"})
+            elif rel=="CHANGELOG_FactCheck.md":
+                # 2026-12-26本人決定: CHANGELOG内の未解決リンクは無視してよい
+                # （改訂履歴が旧ノート名・削除済みパスを指すのは正常）。件数だけ記録する。
+                ignored_changelog_unresolved+=1
             else:
                 issues.append({"kind":"unresolved","file":rel,"line":line,"target":target,"reason":"no basename, full-path or alias match in scanned scope"})
     unlinked=[]
@@ -106,13 +120,13 @@ def main():
     from collections import Counter
     counts=Counter(i["kind"] for i in issues)
     result={"vault":str(root),"scope":{"md_files":len(files),"wikilinks":total,"fullpath_wikilinks":fullpath,"source_dirs":args.source_dir,"include_work":args.include_work},
-            "counts":dict(counts),"unlinked_source_candidates":len([u for u in unlinked if u["kind"]=="unlinked_source_candidate"]),
+            "counts":dict(counts),"ignored_changelog_unresolved":ignored_changelog_unresolved,"resolved_relative":resolved_relative,"unlinked_source_candidates":len([u for u in unlinked if u["kind"]=="unlinked_source_candidate"]),
             "issues":issues[:args.limit],"unlinked":unlinked[:args.limit],
             "limits":"Code blocks/inline code excluded. Heading anchors and external URL liveness not verified. Unlinked != deletable."}
     if args.format=="json": print(json.dumps(result,ensure_ascii=False,indent=2))
     else:
         print(f"vault={root} md={len(files)} wikilinks={total} fullpath={fullpath}")
-        print("counts:",dict(counts),"unlinked_source_candidates:",result["unlinked_source_candidates"])
+        print("counts:",dict(counts),"ignored_changelog_unresolved:",ignored_changelog_unresolved,"resolved_relative:",resolved_relative,"unlinked_source_candidates:",result["unlinked_source_candidates"])
         for i in (issues+unlinked)[:args.limit]: print(i)
         print("limits:",result["limits"])
     return 0
