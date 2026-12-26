@@ -1,6 +1,6 @@
 ---
 name: vault-publish
-description: Vault公開の現行手順、sync-onlyプレビュー、公開サイトのSEO（description・トップページ正本・sitemap・Search Console）。awa・religion・cpgをprivate *-vaultへPRし、Actions同期・デプロイ・公開URL確認まで行うとき、pushせず同期・ビルド確認だけ行うとき、公開サイトが検索エンジンに検索されやすくするときに使う。gardenへの直接pushはしない。
+description: Vault公開の現行手順、sync-onlyプレビュー、公開サイトのSEO（description・トップページ正本・sitemap・Search Console・canonical・資料noindex）、カスタムドメインとDNS変更（Value Domain）、被リンク紹介投稿。awa・religion・cpgをprivate *-vaultへPRし、Actions同期・デプロイ・公開URL確認まで行うとき、pushせず同期・ビルド確認だけ行うとき、公開サイトが検索エンジンに検索されやすくするとき、サブドメインやDNSレコードを変更するときに使う。gardenへの直接pushはしない。
 ---
 # vault-publish（現行運用）
 
@@ -32,8 +32,9 @@ pushせず確認する場合は、各Vaultの `_work/_sync_to_quartz*.py` をdry
 | sitemap.xml／RSS | Quartz生成物の有無とURL数・lastmodを確認する |
 | meta description／OGP | QuartzのDescriptionプラグインはfrontmatter `description` があればそれを使い、なければ本文から自動生成する。自動生成は画像説明文や留保文から始まることがあるため、専門ノートには `description` を付ける |
 | title | `pageTitleSuffix` が空だとノート名のみになり、検索結果で出所が分かりにくい。設定はgarden側Quartz設定にありvaultからは変更できないため、変更はgarden側設定のみを対象とする例外作業として本人指示を受けて行う（content/配下は触らない）。トップページのfrontmatter titleがサイト名と同一だとtitleが重複するので、トップ正本側のtitleも合わせて確認する |
-| canonical／構造化データ | Quartz標準では付かない。必要ならgarden側の改修として切り分ける |
+| canonical／構造化データ | Quartz標準では付かない。garden側 `quartz/components/Head.tsx` の改修で出力する（2026-12-27にreligion-garden・awa-gardenへ実施済み）。canonicalは各ページの正規URL（トップ・フォルダページは末尾スラッシュ形、404は除外、URLエンコード済み）。JSON-LDはトップ=WebSite、フォルダ／タグ=CollectionPage、その他=Articleとし、タイトル・description・URL・更新日時等の実データのみを使う（著者・日付を捏造しない）。content/配下は触らない例外作業として本人指示を受けて行い、PR→マージ→デプロイ→公開URL実物確認まで行う |
 | robots.txt | GitHub Pagesのプロジェクトサイト（`/<repo>/` 配下）のrobots.txtは検索エンジンに読まれず、効くのはドメイン直下のみ。cpg（Cloudflare Pages）はこの制約がなく、ドメイン直下に置ける |
+| カスタムドメイン | 保有ドメインのサブドメインを使う（2026-12-27にreligion.neetbsd.org／awa.neetbsd.org／cpg.neetbsd.orgへ実施）。着手前にDNS現状を確認する（NS・MX等の既存レコード、候補サブドメインが未使用か。公開DNSのDoH等で実測し、推測で空きとしない）。順序は、GitHub Pages・Cloudflare Pages側へ先にカスタムドメインを登録し、次にDNSへCNAMEを追加し（DNS先行はCloudflareで522、Pages先行のみは到達不能の恐れがあるため同一セッションで続けて行う）、証明書発行後にEnforce HTTPSを有効化し、最後に `quartz.config.ts` のbaseUrlを新ドメインへ変更してPR→マージ→デプロイする。GitHub Pagesがworkflow方式（Actionsデプロイ）の場合はCNAMEファイルは不要で、リポジトリのPages設定へ登録する。baseUrlだけ先に変えるとsitemap・canonicalが未解決ドメインを指す。旧URLは新ドメインへリダイレクトされる。既存MX等のDNSレコードは変更しない。Search Consoleは新プロパティ追加・所有権確認・sitemap再送信が別途必要。DNS操作の詳細は下記「DNS変更」参照 |
 | トップページ | 正本はvault側に置く（例: `_work/seo/index.md` を同期スクリプトのMIRROR_FILESへ登録し、garden側 `content/index.md` へ上書きする）。garden側にのみ正本があるとvaultから更新できず、収録件数等の表記が古くなる。説明文と件数は実測の概数で書き、サイトの評価・留保を歪めない |
 
 ### description付与の手順
@@ -53,14 +54,29 @@ pushせず確認する場合は、各Vaultの `_work/_sync_to_quartz*.py` をdry
 - 誤って作られたプロパティ（sitemap URLをプロパティにしたもの、所有できないドメインプロパティ等）は、本人の指示で削除する。削除対象と残す対象を明示してから実行する。
 - IP制限がかかっているサイト（cpg-vault.pages.dev等）はGoogleクローラーも確認ファイル・sitemapにアクセスできず所有権確認が通らない。制限解除は本人判断とし、現状維持と決めた場合は再提案しない（cpgは2026-12-26に現状維持を本人が決定）。
 
+### DNS変更（Value Domain）
+
+- neetbsd.orgのDNS管理はValue Domain。変更前に現状を実測し、追加するレコードだけを足す。既存MX（Google Workspace向け）・NS・SOAは変更しない。
+- Value Domain APIは無料で、Bearerトークン認証、エンドポイントは `https://api.value-domain.com/v1`。カスタム接続コネクター構築済みで、操作手順と制約の正本は `~/workspace/custom-connectors/custom.value-domain/CONNECTOR.md`。
+- DNS更新（PUT）は差分ではなく全レコード上書きのため、必ず現行レコードを取得してからマージして書き戻す。1行落とすとMX等も消える。
+- このVMからのAPI呼び出しはImunify360のbot保護で403遮断される場合がある（2026-12-27実測。APIキーの問題ではなく送信元IPのグレーリスト）。遮断時はリトライせず、ブラウザでコントロールパネルから手動追加するか、プロバイダへIPホワイトリスト登録を依頼する。手動追加はドメイン管理→DNS設定→レコード編集で対象行だけを追加して保存する。
+- 追加後は公開DNS（DoH等）でCNAME解決と既存MXの残存を実測確認する。
+
+### 被リンク紹介の投稿
+
+- 文案は先に作成し、リンク先URL・数値の実測時点・留保表現（awaは少数説・直接証明なし・査読付き支持未確認）を確認してから投稿する。投稿時に留保を落としたり誇張したりしない。
+- note.comは非公式note-mcp経由で投稿できる（書き込みは都度本人確認）。Xは接続済みコネクターがなく、ブラウザでログインして投稿する経路になる。旧URLで投稿してもカスタムドメインへリダイレクトされる。
+- 投稿後は投稿URLと日時を記録する。
+
 ### Search Console接続の制約と再提案しない事項（2026-12-26実測・本人決定）
 
 - 公式Search Console APIの直接接続は現行のSecure Vaultでは扱えない。OAuthの認可・トークンエンドポイントが複数ドメインにまたがり、サービスアカウントは署名方式のため接続が拒否される。鍵JSONを通常ファイルに置く方法は採用しない。
-- Ryze AIは有料で使いにくいと本人が判断。Rankifyはドメイン直下を読みに行くためGitHub Pagesプロジェクトサイトのサブパス配下と相性が悪く、本人がやめると決定した。いずれも再提案しない。
+- Ryze AIは有料で使いにくいと本人が判断。Rankifyはドメイン直下を読みに行くためGitHub Pagesプロジェクトサイトのサブパス配下と相性が悪く、本人がやめると決定し、2026-12-27に接続解除完了を確認済み。いずれも再提案しない。
+- Bing Webmaster Toolsは本人が2026-12-27に使うのをやめると決定。再提案しない。
 - 日本語で使えるSEOコネクターは確認できていない。Search Consoleのブラウザ確認か、CSVエクスポートを渡してもらっての分析を正本とする。
 
 ### 本人作業との切り分け
 
 - Search Consoleのログイン・2段階認証は本人の操作が要る。プロパティ追加・所有権確認実行・sitemap送信・誤プロパティ削除は、本人の指示があればブラウザで代行できる。
-- Bing Webmaster Tools登録、カスタムドメイン設定はvault側作業とは分けて提案する。
-- 資料（エビデンス）ページも検索対象になる。専門ノートより上位に出る場合は、資料ページのnoindex化を判断材料として提示する（実施は本人判断）。
+- カスタムドメイン設定はvault側作業とは分けて提案する。Bing Webmaster Toolsは中止決定済みのため提案しない。
+- 資料（エビデンス）ページのnoindex化は2026-12-27に本人指示で3サイト共通実施済み。実装はgarden／cpg側Quartzコードのパス判定で行う（frontmatter一括付与はしない）：`quartz/components/Head.tsx` でslugが資料プレフィックス（religion・awaは `資料/`、cpgは `sources/`）で始まるページに `<meta name="robots" content="noindex, follow">` を出力し、`quartz/plugins/emitters/contentIndex.tsx` のsitemap・RSS生成から同プレフィックスを除外する。contentIndex.json（サイト内検索・グラフ）は従来どおり保持し、資料ページ自体は公開されたまま読める。専門ノート・トップ・ハブ・索引にnoindexが付かないことを公開URLで実物確認する。cpgはIP制限のため実装とデプロイsuccessまでの確認とし、実物確認できない旨を明記する。
