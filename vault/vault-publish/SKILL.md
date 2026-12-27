@@ -1,6 +1,6 @@
 ---
 name: vault-publish
-description: Vault公開の現行手順、sync-onlyプレビュー、公開サイトのSEO（description・トップページ正本・sitemap・Search Console・canonical・資料noindex）、カスタムドメインとDNS変更（Value Domain）、被リンク紹介投稿。awa・religion・cpgをprivate *-vaultへPRし、Actions同期・デプロイ・公開URL確認まで行うとき、pushせず同期・ビルド確認だけ行うとき、公開サイトが検索エンジンに検索されやすくするとき、サブドメインやDNSレコードを変更するときに使う。gardenへの直接pushはしない。
+description: Vault公開の現行手順、sync-onlyプレビュー、公開サイトのSEO（description・トップページ正本・sitemap・Search Console・canonical・資料noindex）、サイト内検索高速化（資料のcontentIndex除外）、フォルダ概要ページ（案D）、旧URLリダイレクト、カスタムドメインとDNS変更（Value Domain）、被リンク紹介投稿。awa・religion・cpgをprivate *-vaultへPRし、Actions同期・デプロイ・公開URL確認まで行うとき、pushせず同期・ビルド確認だけ行うとき、公開サイトが検索エンジンに検索されやすくするとき、サブドメインやDNSレコードを変更するときに使う。gardenへの直接pushはしない。
 ---
 # vault-publish（現行運用）
 
@@ -79,7 +79,7 @@ pushせず確認する場合は、各Vaultの `_work/_sync_to_quartz*.py` をdry
 
 - Search Consoleのログイン・2段階認証は本人の操作が要る。プロパティ追加・所有権確認実行・sitemap送信・誤プロパティ削除は、本人の指示があればブラウザで代行できる。
 - カスタムドメイン設定はvault側作業とは分けて提案する。Bing Webmaster Toolsは中止決定済みのため提案しない。
-- 資料（エビデンス）ページのnoindex化は2026-12-27に本人指示で3サイト共通実施済み。実装はgarden／cpg側Quartzコードのパス判定で行う（frontmatter一括付与はしない）：`quartz/components/Head.tsx` でslugが資料プレフィックス（religion・awaは `資料/`、cpgは `sources/`）で始まるページに `<meta name="robots" content="noindex, follow">` を出力し、`quartz/plugins/emitters/contentIndex.tsx` のsitemap・RSS生成から同プレフィックスを除外する。contentIndex.json（サイト内検索・グラフ）は従来どおり保持し、資料ページ自体は公開されたまま読める。専門ノート・トップ・ハブ・索引にnoindexが付かないことを公開URLで実物確認する。cpgはIP制限のため実装とデプロイsuccessまでの確認とし、実物確認できない旨を明記する。
+- 資料（エビデンス）ページのnoindex化は2026-12-27に本人指示で3サイト共通実施済み。実装はgarden／cpg側Quartzコードのパス判定で行う（frontmatter一括付与はしない）：`quartz/components/Head.tsx` でslugが資料プレフィックス（religion・awaは `資料/`、cpgは `sources/`）で始まるページに `<meta name="robots" content="noindex, follow">` を出力し、`quartz/plugins/emitters/contentIndex.tsx` のsitemap・RSS生成から同プレフィックスを除外する。contentIndex.json（サイト内検索・Explorer・Graph）からは資料エントリ自体を除外する（下記「検索高速化」案B、2026-12-27本人判断「資料はみなくてよい」）。資料ページ自体は公開されたまま直リンクと専門ノートのリンクから読める。専門ノート・トップ・ハブ・索引にnoindexが付かないことを公開URLで実物確認する。cpgはIP制限のため実装とデプロイsuccessまでの確認とし、実物確認できない旨を明記する。
 
 ## Deploy高速化（2026-12-27本人指示）
 
@@ -95,3 +95,31 @@ Quartzビルドの高速化は、cpgで実績のあるparseキャッシュ方式
 - 実測（2026-12-27）: cpgは入力約7,800件でデプロイ約2分。キャッシュなしのreligion／awa gardenは約5〜8分。差の主因は全件再変換である。
 - garden側Quartzコードへの移植は、content/配下を触らない例外作業として本人指示を受けて行う。1回目はキャッシュなしで遅く、2回目以降が本番のため、成否と所要時間は2回目で測る。
 - 資料ページを原典のまま配る方式（cpg `sources/` 型）はURL・検索・被リンクの仕様変更を伴うため、高速化とは分けて本人判断を仰ぐ。
+
+## 検索高速化：資料をcontentIndexから外す（2026-12-27案B、religion・awa実施済み）
+
+サイト内検索が遅いときは、まず公開 `static/contentIndex.json` の件数・展開後／gzip容量と、資料エントリの件数・文字数シェアを実測する。sitemap・RSS・noindexの除外はサイト内検索には効かない（2026-12-27実測：religion資料4,270件・約7,070万字で全体の86.6%、awa資料4,551件・約7,650万字で86.1%）。
+
+- 対処は案B：`quartz/plugins/emitters/contentIndex.tsx` で資料プレフィックス（religion・awaは `資料/`）のエントリ自体をcontentIndex.jsonから除外する。本文だけ空にする方式は、エントリ数とExplorer／Graphの資料ノードが残る。
+- 副作用を本人判断として明記する：Explorerの資料ツリーとGraphの資料ノードも消える。資料ページ自体は公開のままで、到達経路は専門ノートのリンクと直リンクになる。
+- cpgは `sources/` 本文を捨てる既存方式があり、religion・awaへ移植されていなかったことが原因だった。3サイトで方式が揃っているかを確認する。
+- 検証は公開URL実測で行う：contentIndexの総件数、資料エントリ0件、展開後／gzip容量、資料ページ直リンク200、専門ノート検索。実測例（2026-12-27）：religion 5,004件・gzip31.6MB→851件・gzip4.1MB、awa 1,456件・gzip6.4MB。ブラウザでの検索体感は別途確認する。
+
+## フォルダ概要ページ（案D、2026-12-27にreligion・cpg・awa実施済み）
+
+フォルダURLで一覧だけが表示される問題は、Vault内に `index.md` を量産せず案Dで解く。概要文の正本をVault側 `_work/folder_overviews/<フォルダパス>.md` に置き、同期スクリプトがfrontmatterから一覧表を自動生成してgarden側 `content/<フォルダ>/index.md` を書き出す。garden側は `quartz/components/pages/FolderContent.tsx` でfrontmatter `folderTable: true` のとき標準PageListを止める（content/配下を触らない例外作業として本人指示を受けて行う）。
+
+- **作成対象は、専門ノートが配下合計（再帰）で5件以上あるフォルダすべて（2026-12-27本人指示）。** 直下件数ではなく配下合計で判定する（生成処理の `{{count}}` も配下合計であり、直下0件でも配下に集まる中間フォルダを含む）。専門ノートの範囲はVaultごとに定める（religionは `01_宗教・宗派研究/` 配下、cpgは同期対象トップフォルダ配下、awaは `学術基盤/`・`式内社/`・`理論・研究/` 配下。いずれも `index.md` を除き、資料・`sources/`・`templates/`・`_work/` は数えない）。新規フォルダ作成・分類分け・ノート追加で5件以上になったフォルダは、その作業の中で概要文を作成する。5件未満で既に概要があるフォルダは削除しない。判定・作成漏れは、専門ノート範囲の全フォルダを配下合計で数え、既存概要文と突き合わせて実測する。
+- 全フォルダに直接 `index.md` を置く案は、専門ノート件数・カタログ・ポータル・README・Vault MCP索引に波及するため採らない。案Dは `_work/` 配下が正本のため件数に波及しないことを実測確認する。
+- 概要文は収録範囲・系統分け・件数・入口リンクのみとし、判定は既存総覧へリンクして重複させない。評価留保（awaの少数説等）は概要文にも明記する。
+- 一覧表の列はフォルダ種別とfrontmatter充足率を実測して選ぶ（例：religionは名称・分類・confidence・検証日・要旨、cpgは名称・分類・最終検証日、awaは名称・分類・confidence・要旨）。充足率の低い列を並べない。
+- 120件超の上位フォルダはサブフォルダ別件数表のみとし、一覧表を出さない。
+- 生成indexは検索・Explorer・Graph・sitemapに入る（対象フォルダ数分の増加）。旧フォルダURLリダイレクト対応表への影響がないことを確認する。
+- 概要文だけの変更は同期workflowの `paths`（`_work/**` 除外）で起動しない。CHANGELOG追記とセットで変更する運用を同期スクリプト内コメントに明記する。
+- 実績（2026-12-27）：religion25フォルダ（vault PR #75、garden PR #22）、cpgトップ19フォルダ（PR #201、IP制限で表示実物確認は未確認）、awa50フォルダ（vault PR #35、garden PR #30、テキスト取得403で表示実物確認は未確認）。表示確認ができない場合はデプロイsuccessとgarden content実測で代替し、未確認と明記する。同日に5件以上ルールを適用し、配下合計5件以上で概要がなかったreligion73件・cpg68件・awa79件へ概要文を追加した（ローカル変更。Push・公開確認は別状態として報告する）。
+
+## フォルダ改名・移動時の旧URL対策（2026-12-27 religion実施済み）
+
+- ファイル単位は旧パスaliasをfrontmatterへ付けてリダイレクトする（religion実績967件）。フォルダ単位は同期スクリプト内の旧フォルダ対応表（religion実績108件）へ追記し、emitterがmeta refreshページを生成する。
+- 今後フォルダ改名・移動した場合は、旧パスaliasと旧フォルダ対応表の両方への追記を完了条件に含める。公開後に旧URLを抽出して200・新パス遷移を実物確認する。
+- 同期スクリプトには孤児content削除（Vault側に対応ファイルがないcontent/配下の削除）を入れ、改名で旧ツリーが公開サイトに残留しないようにする（3Vault実施済み）。
