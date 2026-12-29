@@ -41,7 +41,8 @@ class MiniVaultTest(unittest.TestCase):
         (self.root / "理論" / "統合先.md").write_text(
             "---\naliases: [既存alias]\n---\n\n統合先本文。\n", encoding="utf-8")
         (self.root / "参照.md").write_text(
-            "[[旧題名]]と[[旧題名|表示]]と[[旧題名#節]]、"
+            "[[旧題名]]と[[旧題名|表示]]と[[旧題名#節]]と"
+            "| [[旧題名\\|表内表示]] |、"
             "パス 理論/旧フォルダ_詳細/各論ノート を参照。\n", encoding="utf-8")
         (self.root / "CHANGELOG_FactCheck.md").write_text(
             "旧題名と理論/旧フォルダ_詳細/各論ノートの履歴。\n", encoding="utf-8")
@@ -148,6 +149,7 @@ class MiniVaultTest(unittest.TestCase):
         self.assertIn("[[統合先]]", ref)
         self.assertIn("[[統合先|表示]]", ref)     # display preserved
         self.assertIn("[[統合先#節]]", ref)       # anchor preserved
+        self.assertIn("[[統合先\\|表内表示]]", ref)  # table escape kept
         self.assertNotIn("[[旧題名", ref)
         # old note left in place, changelog untouched
         self.assertTrue((self.root / "理論" / "旧題名.md").is_file())

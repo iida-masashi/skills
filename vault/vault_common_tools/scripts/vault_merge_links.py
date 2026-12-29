@@ -7,8 +7,9 @@ mechanical follow-through, which this tool fixes:
 
   * old title, old full path and the old note's own aliases are added to
     the merge target's frontmatter `aliases` (existing aliases kept);
-  * wikilinks [[old]], [[old|display]], [[old#anchor]] across the vault
-    are retargeted to [[target...]], preserving display text and anchor;
+  * wikilinks [[old]], [[old|display]], [[old#anchor]] and the table-cell
+    escaped form [[old\\|display]] across the vault are retargeted to
+    [[target...]], preserving display text, anchor and the escape;
   * CHANGELOG_FactCheck.md is never rewritten (history keeps old names);
     frontmatter alias lines are never rewritten (redirects stay intact);
   * dry-run by default; --apply requires --backup-dir (or --no-backup);
@@ -40,14 +41,15 @@ from _vault_common import (  # noqa: E402
 
 
 def retarget(text: str, old_stems: list[str], new_stem: str) -> tuple[str, int]:
-    """Rewrite [[old]], [[old|disp]], [[old#anchor]] outside alias lines."""
+    """Rewrite [[old]], [[old|disp]], [[old\\|disp]] (table cells),
+    [[old#anchor]] outside alias lines."""
     count = 0
     lines = text.split("\n")
     out = []
     in_fm = bool(lines) and lines[0].strip() == "---"
     in_alias_block = False
     patterns = [
-        re.compile(r"\[\[" + re.escape(old) + r"(?=[\]|#])")
+        re.compile(r"\[\[" + re.escape(old) + r"(?=\\?\||[\]#])")
         for old in sorted(old_stems, key=len, reverse=True) if old
     ]
     for i, line in enumerate(lines):
