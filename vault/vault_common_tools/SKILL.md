@@ -1,6 +1,6 @@
 ---
 name: vault_common_tools
-description: 3Vault共通の反復操作ツール登録簿。CHANGELOG追記（append_changelog.py）など、繰り返し使う一時スクリプトを共通ツールとして固定し、新規の一時スクリプトを書く前に同等ツールがないか確認するときに使う。
+description: 3Vault共通の反復操作ツール登録簿。CHANGELOG追記（append_changelog.py）、ノート・フォルダの移動／改名（vault_move.py）、統合時のalias保持とリンク付け替え（vault_merge_links.py）、件数再実測（vault_count.py）など、繰り返し使う一時スクリプトを共通ツールとして固定し、新規の一時スクリプトを書く前に同等ツールがないか確認するときに使う。
 ---
 # Vault共通ツール（awa／religion／cpg）
 
@@ -34,9 +34,83 @@ python3 ~/workspace/skills/vault/vault_common_tools/scripts/append_changelog.py 
 - 新しいエントリを冒頭側（最初の日付見出しの前）に入れたい場合は `--position top`。
   既定は末尾への追記（`--position append`）。
 
+## vault_move.py（移動・改名：計画ファイル方式）
+
+2026-12-29の再編で量産された移動スクリプト（`rename_shosai.py`、各作業の
+`moves.json` 生成処理）を一般化したもの。配置の判断は人が計画JSONに書き、
+機械的で壊れやすい部分（衝突確認、バックアップ、旧パスalias、参照置換、
+フォルダ概要追随）だけをツールが行う。
+
+```bash
+# 計画の検証だけ（dry-run既定。何も書かない）
+python3 ~/workspace/skills/vault/vault_common_tools/scripts/vault_move.py \
+  --vault awa --plan moves.json --json
+# 実行（バックアップ先必須）
+python3 ~/workspace/skills/vault/vault_common_tools/scripts/vault_move.py \
+  --vault awa --plan moves.json --apply \
+  --backup-dir ~/workspace/<作業>/backup --also-move-overview --json
+# 接尾辞スキャンで計画を提案（rename_shosai方式。提案のみ、適用は--planで）
+python3 ~/workspace/skills/vault/vault_common_tools/scripts/vault_move.py \
+  --vault awa --scan-suffix _詳細 --fallback-suffix _各論 --write-plan plan.json
+```
+
+- 計画は `{"旧パス": "新パス"}`（moves.json互換）か
+  `[{"old": ..., "new": ..., "reason": ...}]`。パスはVault相対。
+- 検証：送信元実在、宛先の衝突、重複、入れ子・重複移動、Vault外への脱出。
+  問題があれば何も書かず終了コード2。
+- 移動した全ノートに旧フルパス（`.md`なし）をfrontmatter `aliases` へ追加し
+  旧URLリダイレクトを保持する。既存aliasは書き換えない。
+- 参照置換はwikilink形式とフルパス言及のみ。frontmatterのalias行（リダイレクト
+  そのもの）と `CHANGELOG_FactCheck.md`（履歴）は書き換えない。
+  地の文の裸の旧題名置換は誤検出リスクがあるため `--replace-plain` 明示時のみ。
+- 接尾辞スキャン：同名の本体ノート（`<base>.md`）が並ぶ場合は接尾辞を外すと
+  フォルダページと本体ノートの公開URLが衝突するため `--fallback-suffix`
+  （既定 `_各論`）へ置換し、並ばない場合だけ外す。判定理由は計画の `reason` に残る。
+- 目次・索引・README件数の追随は自動化しない（どこに何を書くかは判断）。
+  移動後に `vault_count.py` で再実測し、`audit_links.py` で検証する。
+
+## vault_merge_links.py（統合の機械部分：alias保持とリンク付け替え）
+
+統合で何を残すかは判断であり手作業のまま。機械部分だけを固定する。
+
+```bash
+python3 ~/workspace/skills/vault/vault_common_tools/scripts/vault_merge_links.py \
+  --vault awa --target "理論・研究/.../統合先.md" \
+  --from-file ~/workspace/<作業>/backup/.../統合元.md --json          # dry-run
+python3 ~/workspace/skills/vault/vault_common_tools/scripts/vault_merge_links.py \
+  --vault awa --target "理論・研究/.../統合先.md" --old-title 旧題名 \
+  --apply --backup-dir ~/workspace/<作業>/backup --json
+```
+
+- 旧題名・旧パス・統合元の既存aliasを統合先の `aliases` へ追加する
+  （既存aliasは保持。`--from-file` はバックアップした統合元から題名とaliasを回収）。
+- `[[旧題名]]`／`[[旧題名|表示]]`／`[[旧題名#節]]` を表示・節を保って
+  `[[統合先...]]` へ付け替える。alias行とCHANGELOGは書き換えない。
+- 統合元のファイル自体は削除しない。dry-run確認後に人が削除／スタブ化を決める。
+
+## vault_count.py（件数再実測：読み取り専用）
+
+並行作業でREADME・ポータル・SEO索引の件数表記はすぐずれる。報告・Push直前に
+再実測し、印刷済み件数と突き合わせるための読み取り専用ツール。
+
+```bash
+python3 ~/workspace/skills/vault/vault_common_tools/scripts/vault_count.py \
+  --vault awa --scope 学術基盤 --scope 式内社 --scope 理論・研究 --scope 資料 \
+  --mention-file README.md --json
+```
+
+- スコープごとに再帰・直下・子フォルダ別内訳を出し、除外ディレクトリ
+  （既定 `.git`・`.obsidian`・`_work`・`templates`）を報告に明記する。
+  除外条件が違う数値を比較しない。
+- `--mention-file` の「N件」表記を全件列挙する。表記自体の書き換えはしない
+  （数字の盲目置換は無関係な数値を壊すため、突き合わせは人が行う）。
+
 ## 共通化の原則
 
 - Vault固有のパス・作業ディレクトリ・本文をハードコードしない。引数と環境変数で受ける。
-- dry-run、重複防止、原子的な書き込み、エラー時に元ファイルを変更しないことを必須とする。
+- dry-run既定（変更系は `--apply` 明示時のみ書き込む）、対象範囲明示、機械可読出力
+  （`--json`、各項目に `reason`）、重複防止、原子的な書き込み、エラー時に元ファイルを
+  変更しないことを必須とする。変更系は `--apply` 時にバックアップ先を必須とし、
+  実Vaultを変更しないテスト（一時ミニVault＋dry-run前後ハッシュ照合）を `tests/` に残す。
 - テストは実ファイルではなく一時コピーで行い、`tests/` に残す。
 - ツールを追加したら、このファイルと README に使い方と移行方法を書く。
