@@ -67,6 +67,17 @@ def main():
         by_stem[p.stem].append(rel); by_path[rel[:-3]]=rel
         text=p.read_bytes().decode("utf-8",errors="replace"); texts[rel]=text
         for a in aliases(text): by_alias[a].append(rel)
+    # Quartz "shortest" 解決リスク（2026-12-30）: FrontMatterプラグインが
+    # alias slugもallSlugsへ入れるため、旧フルパスalias（basenameが現行と
+    # 同じ）があるノートはbasename slugが2件になり、basename wikilinkが
+    # ルート絶対パスへフォールバックして公開側で404になる。Vault内では
+    # 解決できるため未解決には数えず、リスク件数として別掲する。
+    # 同期時sanitize（expand_ambiguous_basename_links）がcontent側で
+    # フルパス化して防ぐ。ここは残存規模の実測用。
+    slug_base_count=defaultdict(int)
+    for rel in by_path: slug_base_count[Path(rel).name]+=1
+    for a in by_alias: slug_base_count[a.rstrip("/").split("/")[-1]]+=len(by_alias[a])
+    quartz_risk_links=0; quartz_risk_targets=set(); quartz_risk_files=set()
     issues=[]; inbound=set(); total=0; fullpath=0; ignored_changelog_unresolved=0; resolved_relative=0
     for rel,text in texts.items():
         clean=INLINE_CODE_RE.sub("",FENCE_RE.sub("",text))
@@ -81,6 +92,8 @@ def main():
                 issues.append({"kind":"md_suffix","file":rel,"line":line,"target":target,"reason":".md-suffixed wikilink is prohibited"})
                 target=target[:-3]
             if "/" in target: fullpath+=1
+            elif slug_base_count.get(target,0)>1 and len(by_stem.get(target,[]))==1:
+                quartz_risk_links+=1; quartz_risk_targets.add(target); quartz_risk_files.add(rel)
             resolved=None; ambiguous=[]
             # リンク元ファイルからの相対パス（例: images/page_0001.jpg、../Note）が実在すれば解決済み。
             # 2026-12-26改善: awaで実在する相対画像埋め込み349件が未解決に誤検出されていた。
@@ -120,13 +133,14 @@ def main():
     from collections import Counter
     counts=Counter(i["kind"] for i in issues)
     result={"vault":str(root),"scope":{"md_files":len(files),"wikilinks":total,"fullpath_wikilinks":fullpath,"source_dirs":args.source_dir,"include_work":args.include_work},
-            "counts":dict(counts),"ignored_changelog_unresolved":ignored_changelog_unresolved,"resolved_relative":resolved_relative,"unlinked_source_candidates":len([u for u in unlinked if u["kind"]=="unlinked_source_candidate"]),
+            "counts":dict(counts),"ignored_changelog_unresolved":ignored_changelog_unresolved,"resolved_relative":resolved_relative,
+            "quartz_shortest_risk":{"links":quartz_risk_links,"targets":len(quartz_risk_targets),"files":len(quartz_risk_files),"reason":"basename wikilink to a note whose old-path alias shares the basename; Quartz shortest falls back to root and 404s unless sync-time expansion rewrites it"},"unlinked_source_candidates":len([u for u in unlinked if u["kind"]=="unlinked_source_candidate"]),
             "issues":issues[:args.limit],"unlinked":unlinked[:args.limit],
             "limits":"Code blocks/inline code excluded. Heading anchors and external URL liveness not verified. Unlinked != deletable."}
     if args.format=="json": print(json.dumps(result,ensure_ascii=False,indent=2))
     else:
         print(f"vault={root} md={len(files)} wikilinks={total} fullpath={fullpath}")
-        print("counts:",dict(counts),"ignored_changelog_unresolved:",ignored_changelog_unresolved,"resolved_relative:",resolved_relative,"unlinked_source_candidates:",result["unlinked_source_candidates"])
+        print("counts:",dict(counts),"ignored_changelog_unresolved:",ignored_changelog_unresolved,"resolved_relative:",resolved_relative,"unlinked_source_candidates:",result["unlinked_source_candidates"],"quartz_shortest_risk:",result["quartz_shortest_risk"])
         for i in (issues+unlinked)[:args.limit]: print(i)
         print("limits:",result["limits"])
     return 0
