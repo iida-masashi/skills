@@ -3,7 +3,9 @@
 Performs all post-sync hygiene and sanitization in-place on quartz content/ markdown files:
   1. Frontmatter Fix: Quotes unquoted [[wikilinks]] and special characters in YAML frontmatter.
   2. Dataview Strip: Replaces ```dataview ... ``` blocks with a clean static callout.
-  3. Dewikify Broken Links: Converts broken wikilinks to plain text so they don't 404.
+  3. Expand Ambiguous Basename Links: Rewrites basename wikilinks to full
+     paths when Quartz "shortest" resolution would fail (see below).
+  4. Dewikify Broken Links: Converts broken wikilinks to plain text so they don't 404.
   4. Strip Edit Logs: Removes '更新履歴:' frontmatter and AI-process callouts (Gemini編集, etc.).
   5. EOL Normalization: Enforces standard LF (\n) line endings across all files.
 
@@ -278,6 +280,134 @@ def dewikify_broken(content_dir: Path, dry_run: bool = False) -> tuple[int, int]
 
 
 # ---------------------------------------------------------------------------
+# 3b. Expand basename wikilinks that Quartz "shortest" cannot resolve
+# ---------------------------------------------------------------------------
+# Root cause (2026-12-30, awa 都市伝説・偽書 43 links 404):
+# Quartz CrawlLinks uses markdownLinkResolution="shortest": a basename
+# wikilink resolves only when exactly ONE slug in ctx.allSlugs has that
+# basename (quartz/util/path.ts transformLink). The FrontMatter plugin
+# pushes every frontmatter alias slug into ctx.allSlugs, so a note moved
+# with an old-full-path alias (vault_move.py adds one, e.g.
+# aliases: [..., 旧フォルダ/竹内文書と超古代文明]) has TWO slugs with the
+# same basename (real path + old-path alias). Shortest then falls back to
+# the vault-root absolute path (/竹内文書と超古代文明), which 404s.
+# Whether it breaks also depends on parse order (aliases are pushed while
+# parsing), so it appears intermittently after reorganizations.
+# Fix at sync time (content/ only; the vault keeps basename links):
+# rewrite such basename wikilinks to the full path of the unique real
+# note. This also covers the remaining same-pattern links vault-wide
+# without touching the vault or the garden Quartz code.
+EXPAND_LINK_RE: Final = re.compile(
+    r"(!?)\[\[([^\[\]|#]+?)(#[^\]|]*)?((?:\\?\|)[^\]]*)?\]\]"
+)
+ALIASES_FLOW_RE: Final = re.compile(r"^aliases\s*:\s*\[(.*?)\]\s*$", re.MULTILINE | re.DOTALL)
+ALIASES_BLOCK_RE: Final = re.compile(
+    r"^aliases\s*:\s*\n((?:[ \t]+-[^\n]*\n?)+)", re.MULTILINE
+)
+
+
+def _frontmatter_aliases(text: str) -> list[str]:
+    m = FM_RE.match(text)
+    if not m:
+        return []
+    body = m.group(1)
+    flow = ALIASES_FLOW_RE.search(body)
+    if flow:
+        return [
+            x.strip().strip("'\"")
+            for x in flow.group(1).split(",")
+            if x.strip()
+        ]
+    block = ALIASES_BLOCK_RE.search(body)
+    if block:
+        return [
+            re.sub(r"^[ \t]+-\s+", "", line).strip().strip("'\"")
+            for line in block.group(1).splitlines()
+            if line.strip()
+        ]
+    return []
+
+
+def expand_ambiguous_basename_links(
+    content_dir: Path, dry_run: bool = False
+) -> tuple[int, int]:
+    """Rewrite basename wikilinks whose basename matches >1 slug.
+
+    Slug set mirrors Quartz ctx.allSlugs: real file paths plus every
+    frontmatter alias. Only rewrites when the destination is unambiguous
+    (exactly one real note, or no real note but alias path(s) exist);
+    multiple real notes with the same basename are left for audit_links
+    "ambiguous" handling. Frontmatter itself is never rewritten.
+    """
+    real_by_base: dict[str, list[str]] = {}
+    alias_by_base: dict[str, list[str]] = {}
+    slug_base_count: Counter[str] = Counter()
+    texts: dict[Path, str] = {}
+    for p in content_dir.rglob("*.md"):
+        try:
+            text = p.read_text(encoding="utf-8")
+        except Exception:
+            continue
+        texts[p] = text
+        rel = p.relative_to(content_dir).with_suffix("").as_posix()
+        base = rel.split("/")[-1]
+        real_by_base.setdefault(base, []).append(rel)
+        slug_base_count[base] += 1
+        for alias in _frontmatter_aliases(text):
+            alias = alias.strip().rstrip("/")
+            if not alias:
+                continue
+            if alias.lower().endswith(".md"):
+                alias = alias[:-3]
+            alias_by_base.setdefault(alias.split("/")[-1], []).append(alias)
+            slug_base_count[alias.split("/")[-1]] += 1
+
+    files_modified = 0
+    links_expanded = 0
+    for p, text in texts.items():
+        fm = FM_RE.match(text)
+        head, body = (text[: fm.end()], text[fm.end() :]) if fm else ("", text)
+        count = 0
+
+        def repl(m: re.Match) -> str:
+            nonlocal count
+            bang, target, anchor, display = m.groups()
+            target = target.strip()
+            if (
+                not target
+                or "/" in target
+                or target.lower().endswith(".md")
+                or slug_base_count.get(target, 0) <= 1
+            ):
+                return m.group(0)
+            real = real_by_base.get(target, [])
+            if len(real) == 1:
+                full = real[0]
+            elif not real and alias_by_base.get(target):
+                full = sorted(alias_by_base[target])[0]
+            else:
+                return m.group(0)  # multiple real notes: truly ambiguous
+            if display:
+                sep_disp = display
+            else:
+                # Keep the visible text as the original basename. Inside a
+                # table row the separator must be escaped as \|.
+                line_start = body.rfind("\n", 0, m.start()) + 1
+                in_table = body[line_start : m.start()].lstrip().startswith("|")
+                sep_disp = ("\\|" if in_table else "|") + target
+            count += 1
+            return f"{bang}[[{full}{anchor or ''}{sep_disp}]]"
+
+        new_body = EXPAND_LINK_RE.sub(repl, body)
+        if count and new_body != body:
+            files_modified += 1
+            links_expanded += count
+            if not dry_run:
+                p.write_text(head + new_body, encoding="utf-8")
+    return files_modified, links_expanded
+
+
+# ---------------------------------------------------------------------------
 # 4. Strip Edit Logs (AI-narrative sanitization)
 # ---------------------------------------------------------------------------
 FM_UPDATE_HISTORY_RE: Final = re.compile(r"^更新履歴:.*(?:\n(?:[ \t].*)?)*\n", re.MULTILINE)
@@ -355,6 +485,7 @@ def sanitize_quartz_content(
     skip_frontmatter_fix: bool = False,
     skip_dataview_strip: bool = False,
     skip_dewikify: bool = False,
+    skip_expand_links: bool = False,
     skip_strip_logs: bool = False,
     skip_eol: bool = False,
 ) -> None:
@@ -371,6 +502,10 @@ def sanitize_quartz_content(
     if not skip_dataview_strip:
         f_dv, n_dv = strip_dataview(content_dir, dry_run)
         print(f"  ▶ Strip dataview blocks:  {f_dv} file(s) ({n_dv} blocks stripped)")
+
+    if not skip_expand_links:
+        f_ex, n_ex = expand_ambiguous_basename_links(content_dir, dry_run)
+        print(f"  ▶ Expand basename links:  {f_ex} file(s) ({n_ex} links expanded)")
 
     if not skip_dewikify:
         f_dw, n_dw = dewikify_broken(content_dir, dry_run)
@@ -395,6 +530,7 @@ def main() -> int:
     parser.add_argument("--skip-frontmatter-fix", action="store_true")
     parser.add_argument("--skip-dataview-strip", action="store_true")
     parser.add_argument("--skip-dewikify", action="store_true")
+    parser.add_argument("--skip-expand-links", action="store_true")
     parser.add_argument("--skip-strip-logs", action="store_true")
     parser.add_argument("--skip-eol", action="store_true")
     args = parser.parse_args()
@@ -410,6 +546,7 @@ def main() -> int:
         skip_frontmatter_fix=args.skip_frontmatter_fix,
         skip_dataview_strip=args.skip_dataview_strip,
         skip_dewikify=args.skip_dewikify,
+        skip_expand_links=args.skip_expand_links,
         skip_strip_logs=args.skip_strip_logs,
         skip_eol=args.skip_eol,
     )

@@ -59,7 +59,11 @@ python3 ~/workspace/skills/vault/vault_common_tools/scripts/vault_move.py \
 - 検証：送信元実在、宛先の衝突、重複、入れ子・重複移動、Vault外への脱出。
   問題があれば何も書かず終了コード2。
 - 移動した全ノートに旧フルパス（`.md`なし）をfrontmatter `aliases` へ追加し
-  旧URLリダイレクトを保持する。既存aliasは書き換えない。
+  旧URLリダイレクトを保持する。既存aliasは書き換えない。なお旧パスaliasは
+  basenameが現行と同じためQuartz shortest解決を壊し、basename wikilinkが
+  公開側でルート404になり得る（2026-12-30確定）。これは同期時sanitizeの
+  `expand_ambiguous_basename_links`（vault-publish）がcontent側でフルパス化
+  して防ぐので、Vault側のリンクをフルパスへ書き換えて回さない。
 - 参照置換はwikilink形式とフルパス言及のみ。frontmatterのalias行（リダイレクト
   そのもの）と `CHANGELOG_FactCheck.md`（履歴）は書き換えない。
   地の文の裸の旧題名置換は誤検出リスクがあるため `--replace-plain` 明示時のみ。

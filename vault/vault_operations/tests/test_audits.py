@@ -14,6 +14,9 @@ def make_vault(base):
     # 相対添付・相対ノートは解決済み、実在しない相対パスだけ未解決になる
     (v/"notes"/"Sub.md").write_text("# S\n![[images/page.jpg]] [[../NoteB]] [[images/missing.jpg]]\n",encoding="utf-8")
     (v/"NoteB.md").write_text("# B\n[[Alpha]]\n",encoding="utf-8")
+    # 旧フルパスalias（basenameが現行と同じ）はQuartz shortest解決を壊す
+    (v/"notes"/"Moved.md").write_text("---\naliases: [old/Moved]\n---\n# M\n",encoding="utf-8")
+    (v/"Hub.md").write_text("# H\n[[Moved]]\n",encoding="utf-8")
     (v/"資料"/"Evidence.md").write_text("# E\n原文 https://example.com/x convMD 取得日 2026-12-20\n",encoding="utf-8")
     (v/"資料"/"Orphan.md").write_text("# unrelated\nno provenance\n",encoding="utf-8")
     (v/"CHANGELOG_FactCheck.md").write_text("# Changelog\n[[OldDeletedNote]]\n",encoding="utf-8")
@@ -27,6 +30,7 @@ def test_all():
         assert links["counts"]["unresolved"]==2 and links["counts"]["md_suffix"]==1
         assert links["resolved_relative"]==2
         assert links["ignored_changelog_unresolved"]==1
+        assert links["quartz_shortest_risk"]["links"]==1 and links["quartz_shortest_risk"]["targets"]==1
         assert links["unlinked_source_candidates"]==1
         hist=run("audit_history_evidence.py",v,"--source-dir","資料")
         assert hist["counts"]["history_heading"]==1
