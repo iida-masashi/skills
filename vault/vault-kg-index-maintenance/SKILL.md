@@ -60,7 +60,7 @@ venv は `~/workspace/vault-mcp-venv`（Python 3.12.3、`mcp` 2.3.0）。シス�
 ## 複数プロセス・環境変数
 
 - Claude Code と Gemini 等が同時に動いても、`_work/.vault_index.lock` で更新は 1 本に絞られる（ロックを取れなかったプロセスは更新を飛ばし、他プロセスの結果を読む）
-- 自動更新の無効化（計測用）: `VAULT_MCP_AUTO_REFRESH=0`。間隔変更: `VAULT_REFRESH_THROTTLE`（秒、既定 5）
+- 自動更新の無効化（計測用）: `VAULT_MCP_AUTO_REFRESH=0`。間隔変更: `VAULT_REFRESH_THROTTLE`（秒、既定 30）
 - 環境変数名は 3 Vault 共通の `VAULT_*`（`VAULT_ROOT`・`VAULT_INDEX_DB`・`VAULT_MCP_AUTO_REFRESH`・`VAULT_REFRESH_THROTTLE`・`VAULT_NOTE_AND`・`VAULT_SOURCE_PREFIXES`）。旧名 `CPG_*` も読む（新名が優先）。OS 全体には設定せず、MCP 登録の env でサーバごとに渡す
 
 ## 関連スキル
