@@ -54,6 +54,20 @@ class TestSyncManagedSkills(unittest.TestCase):
                          ([], [], []))
         self.assertEqual(again["identical"], 2)
 
+    def test_overlay_is_added_once(self):
+        source = "# Push\n\nbody\n"
+        once = sync_mod.add_overlay(source, "vault_push_safety")
+        self.assertIn("Do not push", once)
+        self.assertEqual(sync_mod.add_overlay(once, "vault_push_safety"), once)
+        self.assertEqual(sync_mod.add_overlay(source, "bulk_edit_safety"), source)
+
+    def test_secret_scan_covers_paths_and_addresses(self):
+        for text in ("/Users/someone/x", "/home/someone/x", "a.b@corp.co.jp",
+                     "ghs_" + "a" * 24):
+            self.assertTrue(sync_mod.SECRET_RE.search(text), text)
+        for text in ("user@example.com", "~/workspace/skills/x"):
+            self.assertFalse(sync_mod.SECRET_RE.search(text), text)
+
 
 if __name__ == "__main__":
     unittest.main()

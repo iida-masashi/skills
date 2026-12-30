@@ -13,13 +13,15 @@ into vault/<skill>/ with the publication adjustments applied:
     repository-relative paths (../<skill>/...)
   - internal-only sections and references to skills that are not in this
     repository are removed
+  - environment notes in OVERLAY are inserted into SKILL.md
   - SKILL.md gains frontmatter (name/description) when it has none
 
 Dry-run by default: it reports new/changed/deleted/identical counts and
 writes nothing. Pass --apply to write new and changed files. Files that
 exist only in the repository are reported but never deleted unless
 --delete is also given. A secret scan runs on the transformed content and
-aborts --apply when it finds a credential-like string.
+aborts --apply when it finds a credential, a home-directory path or an
+e-mail address.
 
 Usage:
   python3 sync_managed_skills.py [--source-root DIR] [--repo-root DIR]
@@ -42,9 +44,38 @@ FRONTMATTER = {
     "bulk_edit_safety": "Vaultの一括編集・分類移動・削除・長い判断リストの実行安全。範囲証明、バックアップ、完全性プリフライト、順次実行、進捗報告、残件の由来と内訳明示を行うときに使う。",
     "vault_push_safety": "Vault変更のPush・PR・マージ・同期・デプロイ・公開URL確認を別状態として扱い、未Push・リモートのみ・バイナリ保持をリポジトリごとに実測して安全に反映するときに使う。",
 }
+# Publication notes inserted right after the first "# " heading. They live here
+# so that the next sync from the canonical copy does not drop them.
+OVERLAY = {
+    "vault_push_safety": (
+        "## Applying this skill in Claude Code and other environments\n\n"
+        "- Do not push, open a pull request, merge or deploy unless the user's "
+        "current instruction asks for it. An earlier push instruction covers that "
+        "batch only.\n\n"
+        "- The connector push-files operation, approval cards, the classic PAT REST "
+        "route and snapshot provenance files belong to the environment this skill "
+        "was written in. Where they do not exist, use the repository and pull "
+        "request tools of the current environment and skip those steps. Never "
+        "obtain or ask for a token to get around a missing or refused approval.\n"),
+}
+
+
+def add_overlay(text, skill):
+    note = OVERLAY.get(skill)
+    if not note or note in text:
+        return text
+    return re.sub(r"^(# [^\n]*\n)", lambda m: m.group(1) + "\n" + note, text,
+                  count=1, flags=re.M)
+
+
 SECRET_RE = re.compile(
     r"(ghp_[A-Za-z0-9]{20,}|github_pat_|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}"
-    r"|-----BEGIN [A-Z ]*PRIVATE KEY)")
+    r"|-----BEGIN [A-Z ]*PRIVATE KEY"
+    r"|gh[opsur]_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{30,}|xai-[A-Za-z0-9]{20,}"
+    r"|fc-[0-9a-f]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}"
+    # personal paths and e-mail addresses must not be published either
+    r"|/(?:Users|home)/[A-Za-z0-9._-]+/|[A-Za-z]:\\Users\\[A-Za-z0-9._-]+"
+    r"|\b[A-Za-z0-9._%+-]+@(?!example\.)[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b)")
 
 
 def sanitize_md(text, skill):
@@ -82,6 +113,8 @@ def transform(skill, rel, data):
         text = clean_skill_yaml(text)
     if rel.endswith(".md"):
         text = sanitize_md(text, skill)
+        if rel == "SKILL.md":
+            text = add_overlay(text, skill)
     if rel == "SKILL.md" and skill in FRONTMATTER and not text.startswith("---\n"):
         text = (f"---\nname: {skill}\ndescription: {FRONTMATTER[skill]}\n---\n"
                 + text)

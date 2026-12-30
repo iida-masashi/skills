@@ -51,6 +51,22 @@ class TestAuditSkillReferences(unittest.TestCase):
             self.assertIn(("not_linked_from_readme", "alpha_skill"), kinds)
             self.assertIn(("readme_link_unresolved", "ghost-skill"), kinds)
 
+    def test_every_referencing_file_is_listed(self):
+        with tempfile.TemporaryDirectory() as root:
+            make_repo(root,
+                      [("vault", "alpha_skill",
+                        "| 場面 | 読むスキル |\n|---|---|\n| 一括編集の長い説明の行 | `gone_skill` |"),
+                       ("vault", "beta-skill", "本文。")],
+                      [("vault", "alpha_skill"), ("vault", "beta-skill")])
+            with open(os.path.join(root, "vault", "beta-skill", "skill.yaml"),
+                      "w", encoding="utf-8") as fh:
+                fh.write("description: gone_skill\n")
+            result = audit_mod.audit(root, audit_mod.DEFAULT_ALLOW)
+            [issue] = [i for i in result["issues"]
+                       if i["kind"] == "referenced_skill_missing"]
+            self.assertEqual(issue["skill"], "gone_skill")
+            self.assertEqual(len(issue["referenced_from"]), 2)
+
 
 if __name__ == "__main__":
     unittest.main()
