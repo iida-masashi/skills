@@ -137,7 +137,7 @@ DATAVIEW_RE: Final = re.compile(
     r"^[ \t]*```+dataview(?:js)?[ \t]*\r?\n.*?\r?\n[ \t]*```+[ \t]*$",
     re.DOTALL | re.MULTILINE | re.IGNORECASE,
 )
-DATAVIEW_PLACEHOLDER: Final = "> ℹ️ この一覧は Obsidian 上で動的に表示されます（公開サイトでは省略）。"
+DATAVIEW_PLACEHOLDER: Final = "> ℹ️ この一覧は公開サイトでは省略しています。"
 
 
 def strip_dataview(content_dir: Path, dry_run: bool = False) -> tuple[int, int]:
