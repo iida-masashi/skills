@@ -1,0 +1,5 @@
+name: vault_push_safety
+title: Push vault changes back safely
+description: Push vault changes back safely, freezing scope at a named cut off, verifying the snapshot against remote main, pushing only targeted files and named batch entries of shared files, timing every stage through deployment, verifying the public URL, and reporting per repository what was pushed, merged, deployed, held back or stale. Push範囲を凍結し、並行バッチは残件として切り分け、デプロイまでの所要時間を計測し、公開URLまで確認する場面でも使う。
+category: Work and knowledge
+include_in_prompt: false

@@ -1,6 +1,6 @@
 ---
 name: vault_operations
-description: 3Vault共通運用プレイブックと読み取り専用監査ツール（audit_links.py／audit_history_evidence.py／audit_publication.py）。awa・religion・cpgの場面別入口として、エビデンス水準、CHANGELOG分離、リンク・索引・公開同期の整合、資料分類、Push・公開の状態区分を判断するときに使う。
+description: 3Vault共通運用プレイブックと読み取り専用監査ツール（audit_links.py／audit_history_evidence.py／audit_publication.py／audit_skill_references.py）。awa・religion・cpgの場面別入口として、エビデンス水準、CHANGELOG分離、リンク・索引・公開同期の整合、資料分類、Push・公開の状態区分を判断するときに使う。
 ---
 # 3Vault共通運用プレイブック（awa / religion / cpg）
 
@@ -27,6 +27,7 @@ description: 3Vault共通運用プレイブックと読み取り専用監査ツ�
 python3 ~/workspace/skills/vault/vault_operations/scripts/audit_links.py ~/workspace/awa-vault --source-dir 資料 --format json
 python3 ~/workspace/skills/vault/vault_operations/scripts/audit_history_evidence.py ~/workspace/religion-vault --source-dir 資料 --format json
 python3 ~/workspace/skills/vault/vault_operations/scripts/audit_publication.py ~/workspace/cpg-vault --format json
+python3 ~/workspace/skills/vault/vault_operations/scripts/audit_skill_references.py ~/workspace/skills --format json
 python3 ~/workspace/skills/vault/vault_operations/tests/test_audits.py
 ```
 
@@ -59,6 +60,7 @@ python3 ~/workspace/skills/vault/vault_operations/tests/test_audits.py
 - [ ] 履歴見出し・経緯文監査（`audit_history_evidence.py`）、CHANGELOG集約
 - [ ] wikilink・フルパス・同名競合・未リンク資料監査（`audit_links.py`）
 - [ ] 索引・README・公開whitelist・workflow paths監査（`audit_publication.py`）
+- [ ] 参照先スキル実在監査（`audit_skill_references.py`。参照されているスキル本体がリポジトリにあるか）
 - [ ] BOM、`.md`付きwikilink、文字化け、表列崩れ、Mermaid
 - [ ] 一括用語置換を行った場合は、置換後に全対象の冒頭記録（YAML）を機械走査し、パース失敗0件を確認（下記絶対ルール節）
 - [ ] 残件の再列挙と区分、Push／公開／URL確認状態の明記

@@ -8,7 +8,7 @@ Claude Code と Gemini CLI の両方から共有して使う、自作エージ�
 
 | 分類フォルダ | 内容 | スキル数 |
 |---|---|---|
-| `vault/` | Obsidian Vault の操作・公開・検証、Vault向けの各種調査（企業・業界・市場・宗教文化など） | 27 |
+| `vault/` | Obsidian Vault の操作・公開・検証、Vault向けの各種調査（企業・業界・市場・宗教文化など） | 31 |
 | `business/` | コンサル業務ツール、提出物の自己点検、成果物（レポート・帳票・画面など）の現状整理 | 4 |
 | `dev/` | 開発・デプロイ・品質ゲート・Web検索・Anaplan連携・MD全文索引（MCP） | 8 |
 
@@ -21,6 +21,10 @@ Claude Code と Gemini CLI の両方から共有して使う、自作エージ�
 | [`convmd`](./vault/convmd/) | Web記事（Zenn/Qiita/note/X/Wikipedia/GitHub/Reddit/はてな/Substack/Medium等）・EDINET有価証券報告書・動画/音声・ローカルOffice/PDFファイルをObsidian向けMarkdownに変換・取り込みたいとき。convMD本体の使い方はconvMDリポジトリ直下の`SKILL.md`を正本とし、ここではVault固有のエビデンス命名・主題フォルダ集約等の追加規則を扱う | [convMD CLI](https://github.com/iida-masashi/convMD)（`<convmd-repo>`、uv管理、本体リポジトリ直下にも`SKILL.md`同梱）。機能別に`GEMINI_API_KEY`（OCR/自動リンク）、`XAI_API_KEY`（X/Twitter）、`EDINET_API_KEY`（EDINET API v2）、`uv sync --extra whisper`+FFmpeg（音声文字起こし）、pandoc（epub/pdf/docx変換） |
 | [`convmd-triage`](./vault/convmd-triage/) | フォルダ内のOffice・Visio・PDFをconvMDでMD化する前に、MD化すべきファイルかを判定し、承認後に変換・絞り込み・対応表作成まで行う | `uv` と convMD |
 | [`vault-publish`](./vault/vault-publish/) | 阿波説(awa)・宗教研究(religion)・業務ソリューション調査(solution)・CPG統合ナレッジ(cpg) の各Vaultを、Quartz経由で公開（sync→build検証→commit→push）したいとき。公開先は GitHub Pages、cpg は GitHub Actions 経由の Cloudflare Pages。`--sync-only`でcommit/pushせずローカル同期・ビルド確認・プレビューだけも可（旧`vault-sync`スキルはこれに統合され廃止済み） | Vault側の同期スクリプト、Node.js/npx（`quartz build`）、対象Quartzリポジトリ、`gh` CLI（任意） |
+| [`anti_hallucination`](./vault/anti_hallucination/) | 調査・専門ノート作成・報告・推敲のすべてに先立って読むハルシネーション防止手順。主張と保存済みエビデンスの1対1対応、エビデンス水準の明記、未確認・両論併記の保持、重大度別自己チェック | 特になし（指示書のみ）。各調査スキルと併用 |
+| [`yomiyasu`](./vault/yomiyasu/) | AIが生成した日本語の推敲。意味・事実・数値・固有名詞・未確認の留保を変えずにAIくささを消す。第三者製（nanaism/yomiyasu、MIT、LICENSE同梱） | 付属スクリプトの実行は利用者の確認後 |
+| [`bulk_edit_safety`](./vault/bulk_edit_safety/) | 一括編集・分類移動・削除・長い判断リストの実行安全。範囲証明、バックアップ、完全性プリフライト、順次実行、進捗報告、残件の内訳明示 | 特になし（指示書のみ）。詳細は同フォルダの3ファイル |
+| [`vault_push_safety`](./vault/vault_push_safety/) | Push・PR・マージ・同期・デプロイ・公開URL確認を別状態として扱う安全手順。未Push・リモートのみ・バイナリ保持のリポジトリ別実測 | 特になし（指示書のみ） |
 | [`vault-research-common`](./vault/vault-research-common/) | Vault向け調査系スキルの共通作法（一次資料保存、未確認表記、表形式、CHANGELOG分離、索引登録、anti_hallucination／yomiyasu配線） | 対象別調査スキルと併用 |
 | [`vault-kg`](./vault/vault-kg/) | 3Vaultナレッジグラフ索引の入口と、vault-kg-*／md-index-mcpの使い分け | 各Vaultの `_work/KG_TOOLS.md` |
 | [`vault_common_tools`](./vault/vault_common_tools/) | 3Vault共通の反復操作ツール（CHANGELOG追記等）。正本は本フォルダで、VMのcustom-skillsはリンク | Python標準ライブラリのみ。Windowsでは `AWA_VAULT`／`RELIGION_VAULT`／`CPG_VAULT` |
