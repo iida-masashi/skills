@@ -1,0 +1,5 @@
+name: anti_hallucination
+title: ハルシネーション防止（出典範囲・帰属・主語・数え方の徹底）
+description: Prevent hallucination in all research, specialist-note, reporting and polishing work by binding every claim (figure, date, quotation, deity, rank, identification) one-to-one to a saved evidence MD, stating the evidence level (full text, transcription, summary, bibliographic stub, search snippet, location survey only), saving primary sources as MD with original URL, date and fetch route, carrying over reservations and both-sides notation from canonical notes instead of restating uncollated claims as fact, never compositing quotations from multiple sources into one, never placing secondary or snippet-only figures in the confirmed-fact column, checking subject, denominator, definition and period for every figure, reconciling table and body counts inside the same note, and running a post-write self-check classified by severity before reporting, with check limits stated.
+category: Work and knowledge
+include_in_prompt: false
