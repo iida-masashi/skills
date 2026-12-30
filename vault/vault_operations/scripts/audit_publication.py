@@ -45,8 +45,24 @@ def main():
                      "reason":"candidate: check intended public/private scope" if mentioned(name,sync_n)!=mentioned(name,wf_n) or mentioned(name,negated) else ""})
     only_sync=sorted(x for x in sync_n-wf_n if not x.startswith(("_work",".github")))[:args.limit]
     only_wf=sorted(x for x in wf_n-sync_n if not x.startswith(("_work",".github")))[:args.limit]
-    # Index/README mention check for body notes (candidate only)
-    index_files=[p for p in root.rglob("*.md") if p.name=="README.md" or any(k in p.name for k in ("目次","ポータル","索引")) and len(p.relative_to(root).parts)<=3]
+    # Index/README mention check for body notes (candidate only).
+    # Index kinds (3-vault common): README, 目次/ポータル/索引/カタログ in the
+    # file name at any depth, domain maps (MOC_*), the master index
+    # (00_MASTER_INDEX / *MASTER_INDEX*), and company/subfolder indexes
+    # (00_INDEX_* / 00_Index / *_INDEX_*). Aggregate pages under an index folder that
+    # are not themselves indexes (glossaries, dashboards) do not count.
+    # Source/evidence and internal folders never count as indexes.
+    def is_index(p):
+        rel=p.relative_to(root)
+        if any(part in {".git",".github","_work","templates","資料","sources"} for part in rel.parts):
+            return False
+        stem=p.stem
+        if p.name=="README.md": return True
+        if any(k in p.name for k in ("目次","ポータル","索引","カタログ")): return True
+        if stem.startswith("MOC_") or stem.lower().startswith("00_index") or "_INDEX_" in stem: return True
+        if "MASTER_INDEX" in stem: return True
+        return False
+    index_files=[p for p in root.rglob("*.md") if is_index(p)]
     index_text="\n".join(p.read_text(encoding="utf-8",errors="replace") for p in index_files)
     unmentioned=[]
     for p in sorted(root.rglob("*.md")):
@@ -57,7 +73,7 @@ def main():
             unmentioned.append(rel.as_posix())
     result={"vault":str(root),"sync_scripts":[str(p.relative_to(root)) for p in sync_files],"workflows":[str(p.relative_to(root)) for p in wf_files],
             "top_level":rows,"paths_only_in_sync":only_sync,"paths_only_in_workflow":only_wf,
-            "index_files":[str(p.relative_to(root)) for p in index_files],
+            "index_files":[str(p.relative_to(root)) for p in index_files],"index_files_count":len(index_files),
             "notes_not_mentioned_in_index_or_readme":unmentioned[:args.limit],"notes_not_mentioned_count":len(unmentioned),
             "limits":"Quoted-string heuristic. Verify against the sync script logic, builder ignore patterns, deploy result and the live public URL separately."}
     if args.format=="json": print(json.dumps(result,ensure_ascii=False,indent=2))
