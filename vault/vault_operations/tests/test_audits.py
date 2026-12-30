@@ -17,6 +17,12 @@ def make_vault(base):
     # 旧フルパスalias（basenameが現行と同じ）はQuartz shortest解決を壊す
     (v/"notes"/"Moved.md").write_text("---\naliases: [old/Moved]\n---\n# M\n",encoding="utf-8")
     (v/"Hub.md").write_text("# H\n[[Moved]]\n",encoding="utf-8")
+    # 目次・全体索引・企業別索引（深い階層）も索引として数える
+    (v/"00_索引").mkdir(); (v/"00_索引"/"MOC_01_分野.md").write_text("# MOC\n[[NoteC]]\n",encoding="utf-8")
+    (v/"00_MASTER_INDEX.md").write_text("# Master\n[[NoteD]]\n",encoding="utf-8")
+    (v/"分野"/"企業").mkdir(parents=True); (v/"分野"/"企業"/"00_INDEX_企業_Studies.md").write_text("# I\n[[NoteE]]\n",encoding="utf-8")
+    for n in ("NoteC","NoteD","NoteE"):
+        (v/f"{n}.md").write_text(f"# {n}\n",encoding="utf-8")
     (v/"資料"/"Evidence.md").write_text("# E\n原文 https://example.com/x convMD 取得日 2026-12-20\n",encoding="utf-8")
     (v/"資料"/"Orphan.md").write_text("# unrelated\nno provenance\n",encoding="utf-8")
     (v/"CHANGELOG_FactCheck.md").write_text("# Changelog\n[[OldDeletedNote]]\n",encoding="utf-8")
@@ -39,6 +45,9 @@ def test_all():
         row=[r for r in pub["top_level"] if r["entry"]=="CHANGELOG_FactCheck.md"][0]
         assert row["in_sync_script"] and row["workflow_negated"]
         assert pub["notes_not_mentioned_count"]>=1
+        unmentioned=set(pub["notes_not_mentioned_in_index_or_readme"])
+        assert not ({"NoteC.md","NoteD.md","NoteE.md","00_MASTER_INDEX.md"} & unmentioned), unmentioned
+        assert pub["index_files_count"]>=4
         after={p:p.read_bytes() for p in v.rglob("*") if p.is_file()}
         assert before==after, "audit tools must not modify the vault"
 if __name__=="__main__":
