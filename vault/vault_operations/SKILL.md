@@ -28,6 +28,7 @@ python3 ~/workspace/skills/vault/vault_operations/scripts/audit_links.py ~/works
 python3 ~/workspace/skills/vault/vault_operations/scripts/audit_history_evidence.py ~/workspace/religion-vault --source-dir 資料 --format json
 python3 ~/workspace/skills/vault/vault_operations/scripts/audit_publication.py ~/workspace/cpg-vault --format json
 python3 ~/workspace/skills/vault/vault_operations/scripts/audit_skill_references.py ~/workspace/skills --format json
+python3 ~/workspace/skills/vault/vault_operations/scripts/sync_managed_skills.py  # managed 2件（bulk_edit_safety／vault_push_safety）の公開版同期。既定dry-run、--applyで反映
 python3 ~/workspace/skills/vault/vault_operations/tests/test_audits.py
 ```
 
