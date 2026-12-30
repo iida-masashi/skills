@@ -220,6 +220,67 @@ def is_alias_line(line: str, in_fm: bool, in_alias_block: bool) -> bool:
     return line.startswith("aliases:") or (in_alias_block and bool(re.match(r"^\s+-\s+", line)))
 
 
+# Single-entry cache for the candidate prefilter below.  The pairs list
+# itself is kept referenced so its id() cannot be recycled while cached.
+_PREFILTER_CACHE: dict = {}
+
+
+def _pair_token(old: str) -> str:
+    """Longest path/bracket segment of `old`; a substring of `old`, so a
+    pair can only match text that contains its token."""
+    segments = re.split(r"[\[\]/|#]", old)
+    token = max(segments, key=len) if segments else old
+    if token.endswith(".md"):
+        token = token[:-3]
+    return token or old
+
+
+def _prefilter(pairs: list[tuple[str, str]]):
+    """(compiled token pattern, token -> [pair indexes]) for `pairs`.
+
+    With thousands of rename pairs, testing every pair against every line
+    is quadratic and effectively hangs (2026-12-30: 1,288 renames).  One
+    regex alternation scan finds which tokens occur in a text at all;
+    only those pairs are then applied line by line, in original order.
+    """
+    cached = _PREFILTER_CACHE.get("entry")
+    if cached is not None and cached[0] is pairs:
+        return cached[1], cached[2]
+    token_pairs: dict[str, list[int]] = {}
+    for i, (old, _new) in enumerate(pairs):
+        if old:
+            token_pairs.setdefault(_pair_token(old), []).append(i)
+    tokens = sorted(token_pairs, key=len, reverse=True)
+    # A token that is a substring of another token can hide inside that
+    # token's match (finditer is non-overlapping); remember the closure.
+    contained: dict[str, list[str]] = {}
+    for tok in tokens:
+        inner = [t for t in tokens if t != tok and len(t) < len(tok) and t in tok]
+        if inner:
+            contained[tok] = inner
+    pattern = re.compile("|".join(re.escape(t) for t in tokens)) if tokens else None
+    _PREFILTER_CACHE["entry"] = (pairs, pattern, (token_pairs, contained))
+    return pattern, (token_pairs, contained)
+
+
+def _candidate_pairs(text: str, pairs: list[tuple[str, str]],
+                     done_tokens: set[str]) -> list[tuple[str, str]]:
+    pattern, (token_pairs, contained) = _prefilter(pairs)
+    if pattern is None:
+        return []
+    found: set[str] = set()
+    for m in pattern.finditer(text):
+        tok = m.group(0)
+        if tok not in done_tokens:
+            found.add(tok)
+            found.update(t for t in contained.get(tok, []) if t not in done_tokens)
+    if not found:
+        return []
+    done_tokens.update(found)
+    indexes = sorted(i for tok in found for i in token_pairs[tok])
+    return [pairs[i] for i in indexes]
+
+
 def replace_outside_aliases(text: str, pairs: list[tuple[str, str]]) -> tuple[str, int]:
     """Plain-text replacement skipping frontmatter alias lines.
 
@@ -229,6 +290,22 @@ def replace_outside_aliases(text: str, pairs: list[tuple[str, str]]) -> tuple[st
     """
     if not pairs:
         return text, 0
+    total_count = 0
+    done_tokens: set[str] = set()
+    # Normally one round.  Extra rounds only if a replacement introduced
+    # a token that was not in the original text (cascade), matching the
+    # old sequential semantics.
+    while True:
+        candidates = _candidate_pairs(text, pairs, done_tokens)
+        if not candidates:
+            return text, total_count
+        text, count = _replace_lines(text, candidates)
+        total_count += count
+        if count == 0:
+            return text, total_count
+
+
+def _replace_lines(text: str, pairs: list[tuple[str, str]]) -> tuple[str, int]:
     lines = text.split("\n")
     out, count = [], 0
     in_fm = bool(lines) and lines[0].strip() == "---"

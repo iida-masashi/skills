@@ -172,5 +172,30 @@ class MiniVaultTest(unittest.TestCase):
         self.assertEqual(tree_hash(self.root), before)
 
 
+class ReplaceOutsideAliasesTest(unittest.TestCase):
+    """Prefiltered replacement must match plain sequential semantics."""
+
+    def setUp(self):
+        sys.path.insert(0, str(SCRIPTS))
+        import _vault_common
+        self.replace = _vault_common.replace_outside_aliases
+
+    def test_many_pairs_alias_lines_and_cascade(self):
+        pairs = [(f"[[旧題名{i}]]", f"[[新題名{i}]]") for i in range(500)]
+        pairs += [("資料/旧題名1", "資料/新題名1"),
+                  ("旧題名2", "中間題名"), ("中間題名", "最終題名")]
+        text = ("---\naliases: [\"資料/旧題名1\"]\n---\n"
+                "[[旧題名1]] と 資料/旧題名1 と [[旧題名499]] と 旧題名2\n")
+        new, count = self.replace(text, pairs)
+        self.assertIn('aliases: ["資料/旧題名1"]', new)  # alias untouched
+        self.assertIn("[[新題名1]] と 資料/新題名1 と [[新題名499]] と 最終題名", new)
+        self.assertEqual(count, 5)
+
+    def test_no_match_is_identity(self):
+        pairs = [(f"[[旧題名{i}]]", f"[[新題名{i}]]") for i in range(100)]
+        text = "関係ない本文\n"
+        self.assertEqual(self.replace(text, pairs), (text, 0))
+
+
 if __name__ == "__main__":
     unittest.main()
