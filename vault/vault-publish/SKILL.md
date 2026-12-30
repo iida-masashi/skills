@@ -124,3 +124,7 @@ Quartzビルドの高速化は、cpgで実績のあるparseキャッシュ方式
 - 今後フォルダ改名・移動した場合は、旧パスaliasと旧フォルダ対応表の両方への追記を完了条件に含める。公開後に旧URLを抽出して200・新パス遷移を実物確認する。
 - 同期スクリプトには孤児content削除（Vault側に対応ファイルがないcontent/配下の削除）を入れ、改名で旧ツリーが公開サイトに残留しないようにする（3Vault実施済み）。
 - **旧パスaliasはQuartz shortest解決を壊す（2026-12-30根本原因確定）。** CrawlLinksの `markdownLinkResolution: "shortest"` は、basenameが一致するslugが `ctx.allSlugs` にちょうど1件のときだけ解決し、2件以上ではルート絶対パス（`/basename`）へフォールバックして404になる。FrontMatterプラグインはalias slugも `allSlugs` へ入れるため、旧フルパスalias（basenameが現行と同じ。`vault_move.py` が付与）があるノートはbasename slugが2件になる。alias追加はparse中に行われるため、リンク元とリンク先のparse順で壊れたり壊れなかったりする（awa都市伝説・偽書で43箇所404、Vault内リンク切れ0件）。再発防止は同期時sanitizeの `expand_ambiguous_basename_links`（`sanitize_quartz_content.py`、3Vault共通）で、該当basename wikilinkだけをcontent側でフルパス化する。Vault側はbasename原則のまま変えない。残存規模は `audit_links.py` の `quartz_shortest_risk` で実測する。garden側で直す場合はFrontMatterのalias slug登録かtransformLinkの同名時優先順位の変更が候補だが、同期時展開で足りるため未実施。
+
+## 絶対ルール：公開ページに内部用語・システム処理を書かない（2026-12-30本人指示）
+
+公開サイトの読者向けページ（専門ノート・フォルダ概要・トップページ・README・CHANGELOG・資料冒頭注記）に、Obsidian、Quartz、Vault、wikilink、frontmatter、alias、MCP、convMD、同期スクリプト、デプロイ、Push等の内部用語・システム処理を記載しない。出典の原典URL・取得日・取得経路・水準は一般表現で残す。詳細な言い換えの型と例外（主題が技術そのものの場合、表示されない構造部分）は `vault_operations` の絶対ルール節を正本とする。公開前監査では公開範囲を対象語で走査する。
