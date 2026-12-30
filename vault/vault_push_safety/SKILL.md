@@ -32,6 +32,9 @@ description: Vault変更のPush・PR・マージ・同期・デプロイ・公�
 
 - Cancel or ignore superseded deployment runs only within the approval the user gave, and verify the latest main deployment instead of waiting on runs an earlier merge already replaced.
 
+- When a parallel pull request merges during the send and moves main, rebase the frozen batch onto the new base and re-verify counts instead of forcing the old base; keep the remote newer version of any file the other side already updated and name the held-back local older versions as residuals (2026-12-31: religion PR #98 merged mid-send, awa local older versions of PR #65 files were kept remote).
+- A merged branch that is already auto-deleted returns 422 "Reference does not exist" on deletion; verify the branch list shows main only instead of treating the 422 as a failure. Unmerged dependabot branches are out of scope and are not deleted.
+
 ## Time every stage and report it unasked
 
 - Start the clock when the push work begins and record the time each stage completes, covering the inventory and audit, the named scope freeze, push, pull request creation, checks, merge, sync, deployment and public URL verification.
