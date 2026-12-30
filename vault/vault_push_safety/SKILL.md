@@ -4,6 +4,12 @@ description: Vault変更のPush・PR・マージ・同期・デプロイ・公�
 ---
 # Push vault changes back safely
 
+## Applying this skill in Claude Code and other environments
+
+- Do not push, open a pull request, merge or deploy unless the user's current instruction asks for it. An earlier push instruction covers that batch only.
+
+- The connector push-files operation, approval cards, the classic PAT REST route and snapshot provenance files belong to the environment this skill was written in. Where they do not exist, use the repository and pull request tools of the current environment and skip those steps. Never obtain or ask for a token to get around a missing or refused approval.
+
 ## Enumerate every repository and destination first
 
 - When the user says to push everything or names more than one destination, list every repository and destination in scope before you start and report each one separately at the end.
