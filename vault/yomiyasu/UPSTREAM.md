@@ -3,9 +3,8 @@
 | 項目 | 内容 |
 |---|---|
 | 取り込み元 | https://github.com/nanaism/yomiyasu の `skills/yomiyasu/`（MIT、`LICENSE` 同梱） |
-| 版 | 3.5.1（`SKILL.md` の `metadata.version`） |
-| 取り込み元のコミット | `f0b626fd7f7a4d466e0f6c6abb31dcd282c1164b`（タグ `v3.5.1`）。取り込み時のファイル内容が一致することを確認した（実行権限の違いは除く） |
-| 取り込み元の新しい版 | 2026-12-30 時点で `v3.6.1`。このリポジトリには未反映 |
+| 版 | 3.6.1（`SKILL.md` の `metadata.version`） |
+| 取り込み元のコミット | `c39bffbcac7461f8d93c4f7c0c379d691ad947bc`（タグ `v3.6.1`、2026-12-30取り込み） |
 
 ## このリポジトリでの変更
 
