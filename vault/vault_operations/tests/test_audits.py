@@ -13,7 +13,10 @@ def make_vault(base):
     (v/"notes"/"images"/"page.jpg").write_bytes(b"\xff\xd8\xff")
     # 相対添付・相対ノートは解決済み、実在しない相対パスだけ未解決になる
     (v/"notes"/"Sub.md").write_text("# S\n![[images/page.jpg]] [[../NoteB]] [[images/missing.jpg]]\n",encoding="utf-8")
-    (v/"NoteB.md").write_text("# B\n[[Alpha]]\n",encoding="utf-8")
+    (v/"NoteB.md").write_text("# B\n[[Alpha]] [[OldEntrance]]\n",encoding="utf-8")
+    # フォルダ概要のaliasesは公開側で旧URL転送になるため解決済み扱い
+    (v/"_work"/"folder_overviews").mkdir()
+    (v/"_work"/"folder_overviews"/"Folder.md").write_text("---\ntitle: Folder\nfolderTable: true\naliases: [OldEntrance]\n---\n# Folder\n",encoding="utf-8")
     # 旧フルパスalias（basenameが現行と同じ）はQuartz shortest解決を壊す
     (v/"notes"/"Moved.md").write_text("---\naliases: [old/Moved]\n---\n# M\n",encoding="utf-8")
     (v/"Hub.md").write_text("# H\n[[Moved]]\n",encoding="utf-8")

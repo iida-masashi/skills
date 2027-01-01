@@ -67,6 +67,17 @@ def main():
         by_stem[p.stem].append(rel); by_path[rel[:-3]]=rel
         text=p.read_bytes().decode("utf-8",errors="replace"); texts[rel]=text
         for a in aliases(text): by_alias[a].append(rel)
+    # フォルダ概要（_work/folder_overviews/<フォルダ>.md）は同期時に
+    # content/<フォルダ>/index.md になるため、その aliases は公開側で
+    # 旧URL転送として解決する（2027-01-01: 入口ノートをフォルダページへ
+    # 統合した際、旧題名wikilink31件が未解決に誤検出された）。
+    # リンク元としては数えず、転送先としてだけ登録する。
+    overviews=root/"_work"/"folder_overviews"
+    if overviews.is_dir():
+        for p in sorted(overviews.rglob("*.md")):
+            folder_rel=p.relative_to(overviews).with_suffix("").as_posix()
+            text=p.read_bytes().decode("utf-8",errors="replace")
+            for a in aliases(text): by_alias[a].append(folder_rel+"/index.md")
     # Quartz "shortest" 解決リスク（2026-12-30）: FrontMatterプラグインが
     # alias slugもallSlugsへ入れるため、旧フルパスalias（basenameが現行と
     # 同じ）があるノートはbasename slugが2件になり、basename wikilinkが
