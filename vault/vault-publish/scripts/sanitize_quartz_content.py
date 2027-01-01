@@ -167,8 +167,11 @@ def strip_dataview(content_dir: Path, dry_run: bool = False) -> tuple[int, int]:
 # ---------------------------------------------------------------------------
 # 3. Dewikify Broken Wikilinks (with smart resolvers for shrine/archive patterns)
 # ---------------------------------------------------------------------------
-WIKILINK_RE: Final = re.compile(r"\[\[([^\[\]|]+?)(\|[^\]]+)?\]\]")
-SH_RE: Final = re.compile(r"\[\[([^\[\]]+?\s*-\s*Shrine-heritager)(\|[^\]]+)?\]\]")
+# Embeds (![[images/page_0001.jpg]]) are not links: dewikifying them left
+# "!images/page_0001.jpg" as literal text on the published page (2027-01-01,
+# 天書紀対照36件). Quartz resolves embeds itself, so exclude them here.
+WIKILINK_RE: Final = re.compile(r"(?<!\!)\[\[([^\[\]|]+?)(\|[^\]]+)?\]\]")
+SH_RE: Final = re.compile(r"(?<!\!)\[\[([^\[\]]+?\s*-\s*Shrine-heritager)(\|[^\]]+)?\]\]")
 SOURCE_URL_RE: Final = re.compile(r"^source:\s*[\"']?(https?://[^\s\"']+)", re.MULTILINE)
 
 

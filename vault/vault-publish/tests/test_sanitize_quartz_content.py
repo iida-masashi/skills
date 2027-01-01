@@ -10,7 +10,10 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from sanitize_quartz_content import expand_ambiguous_basename_links  # noqa: E402
+from sanitize_quartz_content import (  # noqa: E402
+    dewikify_broken,
+    expand_ambiguous_basename_links,
+)
 
 
 def make_content(base: Path) -> Path:
@@ -64,6 +67,28 @@ def test_expand():
         assert expand_ambiguous_basename_links(c) == (0, 0)
 
 
+def test_dewikify_keeps_embeds():
+    # 2027-01-01: ![[images/page_0001.jpg]] が dewikify で
+    # "!images/page_0001.jpg" という文字列に化け、公開ページで画像が
+    # 表示されなかった。埋め込みは対象外とし、通常の壊れたリンクだけ
+    # 平文化する。
+    with tempfile.TemporaryDirectory() as td:
+        c = Path(td) / "content"
+        (c / "images").mkdir(parents=True)
+        (c / "images" / "page_0001.jpg").write_bytes(b"\xff\xd8\xff")
+        (c / "note.md").write_text(
+            "![[images/page_0001.jpg]]\n![[missing.png]]\n[[存在しないノート]]\n",
+            encoding="utf-8",
+        )
+        files, links = dewikify_broken(c)
+        assert (files, links) == (1, 1), (files, links)
+        out = (c / "note.md").read_text(encoding="utf-8")
+        assert "![[images/page_0001.jpg]]" in out
+        assert "![[missing.png]]" in out
+        assert "存在しないノート" in out and "[[" not in out.splitlines()[2]
+
+
 if __name__ == "__main__":
     test_expand()
+    test_dewikify_keeps_embeds()
     print("ok")
