@@ -1,6 +1,6 @@
 ---
 name: vault_common_tools
-description: 3Vault共通の反復操作ツール登録簿。CHANGELOG追記（append_changelog.py）、ノート・フォルダの移動／改名（vault_move.py）、統合時のalias保持とリンク付け替え（vault_merge_links.py）、件数再実測（vault_count.py）など、繰り返し使う一時スクリプトを共通ツールとして固定し、新規の一時スクリプトを書く前に同等ツールがないか確認するときに使う。
+description: 3Vault共通の反復操作ツール登録簿。CHANGELOG追記（append_changelog.py）、ノート・フォルダの移動／改名（vault_move.py）、統合時のalias保持とリンク付け替え（vault_merge_links.py）、件数再実測（vault_count.py）、Vault MCPの1コマンド入口（vault_mcp_call.py）など、繰り返し使う一時スクリプトを共通ツールとして固定し、新規の一時スクリプトを書く前に同等ツールがないか確認するときに使う。
 ---
 # Vault共通ツール（awa／religion／cpg）
 
@@ -149,3 +149,17 @@ python3 ~/workspace/skills/vault/vault_common_tools/scripts/vault_count.py \
   実Vaultを変更しないテスト（一時ミニVault＋dry-run前後ハッシュ照合）を `tests/` に残す。
 - テストは実ファイルではなく一時コピーで行い、`tests/` に残す。
 - ツールを追加したら、このファイルと README に使い方と移行方法を書く。
+
+## vault_mcp_call.py（Vault MCPの1コマンド入口：読み取り専用）
+
+MCPサーバーはエージェントのツール一覧に登録されていないため、stdioクライアントを自作せずこの入口を使う（2027-01-01追加。使われなかった主因への対策）。
+
+```sh
+~/workspace/vault-mcp-venv/bin/python ~/workspace/skills/vault/vault_common_tools/scripts/vault_mcp_call.py awa search "検索語" --scope core --limit 5
+~/workspace/vault-mcp-venv/bin/python ~/workspace/skills/vault/vault_common_tools/scripts/vault_mcp_call.py religion neighbors "ノート名" --limit 10
+~/workspace/vault-mcp-venv/bin/python ~/workspace/skills/vault/vault_common_tools/scripts/vault_mcp_call.py cpg status --no-refresh
+```
+
+- 引数は `<awa|religion|cpg> <search|outline|get_note|neighbors|backlinks|list_folder|facts|status|reindex> [検索語/パス]`、`--scope`・`--limit`・`--metric`・`--heading`・`--depth`・`--no-refresh`・`--full`・任意引数 `--args '<JSON>'`・`--timeout`（既定120秒）。
+- venvのpythonで実行する（システムpythonには `mcp` がない）。Vaultルートは環境変数 `AWA_VAULT` 等、なければ `~/workspace/<vault>-vault`。
+- 索引はツール呼び出し時に30秒スロットル付きで差分更新される。タイムアウト時は、代替を使ったことと検証範囲の限界を報告に明記する。
